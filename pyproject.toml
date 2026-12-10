@@ -1,0 +1,11 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+# Errores, nombres sin uso, imports ordenados, sintaxis moderna y bugs comunes.
+select = ["E", "F", "I", "UP", "B"]

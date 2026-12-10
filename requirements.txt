@@ -1,0 +1,10 @@
+# Versiones fijadas a las verificadas con este proyecto (Python 3.12).
+# Para actualizar: subir una versión, correr los tests y recién ahí fijarla acá.
+
+# Transformación en BigQuery
+dbt-core==1.12.8
+dbt-bigquery==1.12.5
+
+# Tests y estilo
+pytest==9.2.0
+ruff==0.17.6
