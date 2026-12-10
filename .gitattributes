@@ -1,0 +1,3 @@
+# El mismo commit produce los mismos bytes en Windows y en el CI de Linux.
+* text=auto eol=lf
+*.png binary

@@ -1,0 +1,14 @@
+# Sin secretos: el proyecto de Google Cloud sale de una variable de entorno y la
+# credencial, de la sesión local (gcloud auth application-default login).
+precios_supermercados:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROYECTO') }}"
+      dataset: dev
+      location: US
+      threads: 4
+      # Corta cualquier consulta que fuera a leer más de 5 GB.
+      maximum_bytes_billed: 5000000000

@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+
+# Datos: se descargan, no se versionan
+data/
+
+# Credenciales y configuración local
+.env
+*.key.json
+.vscode/
+.idea/
+
+*.log
