@@ -71,7 +71,7 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - [x] Conexión de dbt a DuckDB local probada con `dbt debug`.
 - [ ] GitHub Project con una tarjeta por fase.
 - [x] Cuenta de MotherDuck en el plan Lite, sin tarjeta, y conexión probada con `dbt debug`.
-- [ ] Looker Studio conectado a MotherDuck con una tabla de prueba.
+- [x] Looker Studio conectado a MotherDuck con una tabla de prueba: conector PostgreSQL con SSL, consulta personalizada y un gráfico de barras.
 
 📦 Repo con estructura, CI en verde y conexiones probadas
 
