@@ -13,7 +13,7 @@ Medir la inflación argentina por cuenta propia, con los precios que las cadenas
 
 ## Cómo
 
-Python descarga los datos, BigQuery los guarda, dbt los transforma y prueba, y Looker Studio los muestra.
+Python descarga los datos, dbt los transforma y prueba sobre DuckDB, las tablas finales se publican en MotherDuck y Looker Studio las muestra. Todo con planes gratuitos y sin tarjeta ([D-004](docs/decisiones.md)).
 
 ## Empezar
 
@@ -21,19 +21,24 @@ Con Python 3.12, en PowerShell:
 
 ```powershell
 py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
+.venv\Scripts\Activate.ps1   # si Windows no deja correr scripts, usar .venv\Scripts\dbt.exe, .venv\Scripts\pytest.exe, etc.
 pip install -r requirements.txt
 pytest
 python -m src.sepa   # qué días hay publicados ahora en el portal
 ```
 
-Para probar la conexión a BigQuery, con [Google Cloud CLI](https://cloud.google.com/sdk/docs/install) instalado:
+Para probar dbt contra DuckDB local (crea `data/precios.duckdb`):
 
 ```powershell
-gcloud auth application-default login
-$env:GCP_PROYECTO = "el-id-del-proyecto"
 cd dbt
 dbt debug --profiles-dir .
+```
+
+Contra MotherDuck, con un token de la cuenta (nunca en el código):
+
+```powershell
+$env:MOTHERDUCK_TOKEN = "el-token"
+dbt debug --profiles-dir . --target motherduck
 ```
 
 ## Documentos
