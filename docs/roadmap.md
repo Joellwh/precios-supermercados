@@ -2,7 +2,7 @@
 
 **Duración estimada:** 9 a 11 semanas, 1 a 2 horas por día. Cada fase termina en un entregable que queda en el repo.
 
-**Stack:** Python (descarga y carga), Google Cloud Storage y BigQuery (capa gratuita), dbt (modelos, tests, documentación, incrementales y snapshots), GitHub Actions (CI y ejecución programada), Docker y Dagster (segunda etapa de orquestación), Looker Studio (tablero publicado) y Git/GitHub.
+**Stack:** Python (descarga y carga), DuckDB (local y en GitHub Actions) y MotherDuck (plan gratuito, para publicar), dbt (modelos, tests, documentación, incrementales y snapshots), GitHub Actions (CI y ejecución programada), Docker y Dagster (segunda etapa de orquestación), Looker Studio (tablero publicado) y Git/GitHub.
 
 **Qué cambia respecto de Olist:** allá el dato era una foto fija de Kaggle cargada una vez. Acá llega un archivo nuevo todos los días, el portal lo pisa a la semana y el volumen no entra entero en la capa gratuita. El proyecto se trata de eso: carga incremental, idempotente y barata, con tests que avisen cuando el dato viene mal.
 
@@ -36,7 +36,7 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
   - 70 precios en cero o negativos (California) y una fila con columnas de menos (Unicoop).
   - 36 sucursales sin provincia y una con "Buenos Aires" en lugar del código ISO (`AR-B`).
   - Promociones sospechosas: La Agrícola Regional informa una segunda promoción en el 100% de sus filas.
-- **Volumen contra la capa gratuita de BigQuery (10 GB de almacenamiento):** sin las tiendas que no son supermercados y solo con EAN válidos quedan 14.505.750 filas y 1.576 MB de CSV **por día**. Guardar todo crudo llena la capa gratuita en una semana. Agregando por cadena-bandera, provincia y producto quedan 2.109.832 filas por día; por comercio y producto, 135.839. De ahí sale la decisión de diseño más importante del proyecto (Fase 1).
+- **Volumen contra un almacenamiento gratuito típico de 10 GB:** sin las tiendas que no son supermercados y solo con EAN válidos quedan 14.505.750 filas y 1.576 MB de CSV **por día**. Guardar todo crudo lo llena en una semana. Agregando por cadena-bandera, provincia y producto quedan 2.109.832 filas por día; por comercio y producto, 135.839. De ahí sale la decisión de diseño más importante del proyecto (Fase 1).
 - **Productos comparables entre cadenas:** de 80.103 EAN distintos, 21.340 aparecen en al menos dos comercios y 6.227 en cinco o más. Alcanza de sobra para medir dispersión.
 - **Historia anterior:** hay un archivo comunitario ([catdevnull/sepa-precios-metadata](https://github.com/catdevnull/sepa-precios-metadata)) que guarda los zips desde el 2024-08-19. Tiene archivo para 706 de los 836 días hasta el 2026-12-02. El hueco más grande va del 2026-03-18 al 2026-06-30 (105 días) y hay otro del 2026-09-23 al 2026-09-30. Sirve para la Fase 3b, con esos huecos documentados.
 - **Riesgo a confirmar en la Fase 0:** el portal podría bloquear a los servidores de GitHub Actions ([riesgos](riesgos.md)).
@@ -63,14 +63,17 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - [x] Verificar las fuentes (sección anterior).
 - [x] Estructura del repo, entorno de Python (dbt-bigquery, pytest, ruff) y proyecto dbt vacío.
 - [x] CI: estilo, tests y validación del proyecto dbt.
-- [x] README inicial, `docs/decisiones.md` (D-001 a D-003) y `docs/riesgos.md`.
-- [ ] Repo `precios-supermercados` en GitHub, conectado al local; GitHub Project con una tarjeta por fase.
-- [ ] CI en verde en GitHub.
-- [ ] Probar la lectura de SEPA desde GitHub Actions para confirmar o descartar el bloqueo de IP.
-- [ ] Proyecto de Google Cloud con BigQuery, cuota diaria de consultas y presupuesto con alertas (D-001).
-- [ ] Conexión a BigQuery probada con `dbt debug`.
+- [x] README inicial, `docs/decisiones.md` y `docs/riesgos.md`.
+- [x] Cambio de BigQuery a DuckDB y MotherDuck, para no depender de una tarjeta (D-004).
+- [x] Repo `precios-supermercados` en GitHub, conectado al local.
+- [x] CI en verde en GitHub.
+- [x] Leer SEPA desde GitHub Actions: el portal no bloquea (falta una descarga completa, en la Fase 3).
+- [x] Conexión de dbt a DuckDB local probada con `dbt debug`.
+- [ ] GitHub Project con una tarjeta por fase.
+- [x] Cuenta de MotherDuck en el plan Lite, sin tarjeta, y conexión probada con `dbt debug`.
+- [ ] Looker Studio conectado a MotherDuck con una tabla de prueba.
 
-📦 Repo con estructura, CI en verde y conexión a BigQuery probada
+📦 Repo con estructura, CI en verde y conexiones probadas
 
 ## Fase 1: Requerimientos y KPIs
 
@@ -98,17 +101,17 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 
 ## Fase 3: Ingesta incremental
 
-*Cubre: carga incremental, idempotencia, particiones y costo.*
+*Cubre: carga incremental, idempotencia y costo.*
 
 - [ ] Descarga del zip del día con reintentos, control de que la fecha de adentro sea la esperada y de que no se haya bajado antes.
-- [ ] Copia cruda comprimida (Parquet) en Cloud Storage o en disco, según lo decidido en la Fase 1.
-- [ ] Carga a BigQuery en una tabla particionada por fecha y agrupada por comercio y producto; volver a correr un día reemplaza su partición, no la duplica.
+- [ ] Copia cruda en Parquet, comprimida y particionada por fecha.
+- [ ] Carga a DuckDB por fecha: volver a correr un día reemplaza ese día, no lo duplica.
 - [ ] Tabla de control de cargas: fecha, archivo, filas por comercio, duración y resultado.
 - [ ] IPC y dólar con cargas propias, más chicas.
-- [ ] Cuenta de servicio con permisos mínimos para la ejecución automática (D-003).
+- [ ] Token de MotherDuck como secreto de GitHub, nunca en el código.
 - [ ] Ejecución programada diaria (GitHub Actions o la PC, según la prueba de la Fase 0).
 
-📦 `docs/ingesta.md` y la primera semana de historia propia en BigQuery
+📦 `docs/ingesta.md` y la historia propia cargada desde el 2026-12-02
 
 ## Fase 3b (opcional): Historia desde el archivo comunitario
 
@@ -123,7 +126,7 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 
 - [ ] Reevaluar dbt 2 antes de escribir modelos (D-002).
 - [ ] Capas `staging` → `intermediate` → `marts`, con fuentes declaradas y control de frescura.
-- [ ] Modelos incrementales para los precios (estrategia `insert_overwrite` por partición).
+- [ ] Modelos incrementales para los precios (estrategia `delete+insert` por fecha).
 - [ ] Snapshot SCD tipo 2 de productos y sucursales (cambios de descripción, de dirección, sucursales que cierran).
 - [ ] Dimensiones de producto (con su división COICOP), sucursal (con su región INDEC), cadena y fecha; hecho de precios diarios o de intervalos de vigencia.
 - [ ] Marts: índice propio por división, cadena y región; comparación con el IPC; dispersión por EAN; secuencia de aumentos entre cadenas; promociones.
@@ -137,7 +140,7 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - [ ] Tests unitarios de dbt para la lógica del índice con datos armados a mano.
 - [ ] Tests de Python para la descarga y el parseo.
 - [ ] Validar el índice propio contra un cálculo hecho por fuera (por ejemplo, en un notebook) para un mes.
-- [ ] CI que corre `dbt build` sobre un dataset de pruebas en cada pull request.
+- [ ] CI que corre `dbt build` sobre una muestra chica de datos en cada pull request.
 
 📦 `docs/04_calidad.md`
 
@@ -158,7 +161,7 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 
 ## Fase 7: Tablero
 
-- [ ] Looker Studio conectado a los marts (tablas chicas y agregadas, para no consumir cuota de consultas).
+- [ ] Looker Studio conectado a los marts publicados en MotherDuck (tablas chicas y agregadas, para no gastar las horas gratuitas).
 - [ ] Páginas: inflación propia contra el IPC, por cadena y región, dispersión de precios, quién aumenta primero, promociones.
 - [ ] Contrastar con los criterios de aceptación y prueba con otra persona.
 - [ ] Link público.
@@ -167,7 +170,7 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 
 ## Fase 8: Documentación y despliegue
 
-- [ ] Entornos `dev` y `prod` (datasets separados en BigQuery, *targets* de dbt).
+- [ ] Entornos `dev` (DuckDB local) y `prod` (MotherDuck), como *targets* de dbt.
 - [ ] README final con arquitectura, link al tablero, hallazgos verificados contra los datos y costo mensual real.
 - [ ] `CHANGELOG.md` y el tag `v1.0.0`.
 
@@ -178,4 +181,4 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - [ ] Ramas por funcionalidad y pull requests con el CI en verde.
 - [ ] `docs/decisiones.md`: cada decisión, por qué, cuánto cuesta y qué se descartó.
 - [ ] `docs/riesgos.md`: riesgos, bloqueos y cómo se destrabaron.
-- [ ] Seguir el consumo de BigQuery todos los meses.
+- [ ] Seguir el uso de MotherDuck todos los meses.
