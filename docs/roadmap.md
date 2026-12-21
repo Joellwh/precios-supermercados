@@ -104,13 +104,13 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 
 *Cubre: carga incremental, idempotencia y costo.*
 
-- [ ] **Se adelanta a la Fase 2, para no perder más días:** descarga del zip del día con reintentos, control de que la fecha de adentro sea la esperada y de que no se haya bajado antes.
-- [ ] Copia cruda en Parquet, comprimida y particionada por fecha.
+- [x] **Adelantada a la Fase 2, para no perder más días:** descarga diaria con reintentos, control de tamaño, CRC y fecha, y copia de cada zip original en una release del repo por mes (D-010).
+- [ ] Copia de trabajo en Parquet, comprimida y particionada por fecha, hecha a partir de las releases.
 - [ ] Carga a DuckDB por fecha: volver a correr un día reemplaza ese día, no lo duplica.
 - [ ] Tabla de control de cargas: fecha, archivo, filas por comercio, duración y resultado.
 - [ ] IPC y dólar con cargas propias, más chicas.
 - [ ] Token de MotherDuck como secreto de GitHub, nunca en el código.
-- [ ] Ejecución programada diaria (GitHub Actions o la PC, según la prueba de la Fase 0).
+- [ ] Ejecución programada diaria de la carga. La descarga ya corre sola en GitHub Actions.
 
 📦 `docs/ingesta.md` y la historia propia cargada desde el 2026-12-02
 

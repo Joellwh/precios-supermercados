@@ -2,7 +2,7 @@
 
 Medir la inflación argentina por cuenta propia, con los precios que las cadenas de supermercados informan todos los días al programa Precios Claros (base SEPA), y compararla con el IPC del INDEC.
 
-**Estado:** Fase 0, preparación. El plan completo está en el [roadmap](docs/roadmap.md).
+**Estado:** Fase 2, perfilado. Los archivos diarios de SEPA se guardan solos en las [releases](https://github.com/Joellwh/precios-supermercados/releases) desde diciembre de 2026. El plan completo está en el [roadmap](docs/roadmap.md).
 
 ## Qué quiere responder
 

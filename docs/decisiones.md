@@ -120,7 +120,7 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 
 ## D-008 · Vigencias de precios en la nube y copia cruda en disco
 
-**Fecha:** 2026-12-20 · **Fase:** 1
+**Fecha:** 2026-12-20 · **Fase:** 1 · **Estado:** dónde va la copia cruda, reemplazado por D-010
 
 **Decisión:** en MotherDuck se guarda una fila por cada período en que un precio no cambió (producto, sucursal, precio, desde, hasta). La copia cruda de cada día, en Parquet, queda en el disco de la PC.
 
@@ -147,3 +147,26 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 **Costo:** depende de que las coordenadas estén bien. En la prueba del 2026-12-20, Georef ubicó todas menos una, que tiene la longitud sin el signo menos. Las que no se puedan ubicar se corrigen a mano.
 
 **Descartada:** *usar la localidad:* es texto libre y cada cadena la escribe distinto.
+
+---
+
+## D-010 · Copia cruda en las releases del repo
+
+**Fecha:** 2026-12-21 · **Fase:** 2
+
+**Decisión:** el workflow [descarga diaria](../.github/workflows/descarga-diaria.yml) corre todos los días en GitHub Actions, baja los zips que falten y sube cada uno, tal como lo publica el portal, a una release del repo por mes (`sepa-2026-12`, con `sepa_2026-12-15.zip` y los demás). Reemplaza la parte de D-008 que guardaba la copia cruda solo en la PC.
+
+**Por qué:**
+- La descarga desde GitHub anda: el 2026-12-21 bajó y controló un zip completo en menos de medio minuto. Desde la PC, el 9 de diciembre se cortaron 17 intentos.
+- Los archivos de una release pueden pesar hasta 2 GB cada uno y [no hay límite total](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases). Los adjuntos de cada ejecución (*artifacts*) no sirven: la cuenta gratuita tiene 500 MB en total y un zip pesa unos 330 MB.
+- La licencia de SEPA ([Creative Commons Atribución 4.0](https://datos.produccion.gob.ar/dataset/sepa-precios)) permite redistribuir los datos citando la fuente. Cada release la cita.
+- Cualquiera, incluida la PC, puede bajar un día desde un link fijo, sin token.
+- El zip original, sin convertir, es la copia más fiel, y se puede volver a controlar con su CRC.
+
+**Costo:** unos 330 MB por día, 120 GB por año, públicos y a nombre del repo. Si GitHub limitara el espacio, habría que mudar la historia.
+
+**Descartadas:**
+- *Adjuntos de cada ejecución:* 500 MB en total y vencen a los 90 días.
+- *Solo la PC:* la conexión corrompe descargas y la PC no siempre está prendida.
+- *Convertir a Parquet antes de guardar:* ocupa un tercio, pero deja de ser el original y cualquier error de la conversión se perdería para siempre.
+
