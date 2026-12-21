@@ -122,7 +122,7 @@ Medido con los 8 días, con cada opción guardada como tabla de DuckDB (la copia
 
 Las vigencias funcionan porque los precios casi no se mueven: de un día al otro cambia el 1,65%. Y conservan el detalle que el promedio pierde: entre los productos que una cadena vende en varias sucursales de una región, uno de cada tres no tiene el mismo precio en todas.
 
-**Decisión ([D-008](decisiones.md#d-008--vigencias-de-precios-en-la-nube-y-copia-cruda-en-disco)):** las vigencias van a MotherDuck para siempre, y la copia cruda en Parquet, al disco de la PC (unos 43 GB por año). Son 8 días de muestra: la Fase 2 revisa la estimación.
+**Decisión ([D-008](decisiones.md#d-008--vigencias-de-precios-en-la-nube-y-copia-cruda-en-disco)):** las vigencias van a MotherDuck para siempre. Son 8 días de muestra: la Fase 2 revisa la estimación. La copia cruda se guarda en las releases del repo ([D-010](decisiones.md#d-010--copia-cruda-en-las-releases-del-repo)).
 
 ## 8. Páginas del tablero
 
