@@ -55,14 +55,14 @@ def esta_atrasado(mas_nueva: date, hoy: date) -> bool:
     return (hoy - mas_nueva).days > ATRASO_MAXIMO_DIAS
 
 
-def _leer(url: str, cantidad: int | None = None) -> bytes:
+def leer(url: str, cantidad: int | None = None) -> bytes:
     with urllib.request.urlopen(url, timeout=ESPERA_SEGUNDOS) as respuesta:
         return respuesta.read(cantidad)
 
 
 def main() -> int:
     try:
-        recursos = recursos_zip(json.loads(_leer(URL_DATASET)))
+        recursos = recursos_zip(json.loads(leer(URL_DATASET)))
     except OSError as error:
         print(f"ERROR: no se pudo consultar el portal: {error}")
         return 1
@@ -70,7 +70,7 @@ def main() -> int:
     fechas = []
     for recurso in recursos:
         try:
-            fecha = fecha_del_zip(_leer(recurso.url, BYTES_DEL_PRINCIPIO))
+            fecha = fecha_del_zip(leer(recurso.url, BYTES_DEL_PRINCIPIO))
         except (OSError, ValueError) as error:
             print(f"{recurso.nombre:<10} ERROR: {error}")
             continue
