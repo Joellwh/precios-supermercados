@@ -65,3 +65,85 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 - *BigQuery con la prueba gratuita:* dura 90 días; después hay que pasar a una cuenta paga o el proyecto se apaga.
 - *BigQuery sandbox:* sin tarjeta, pero las tablas vencen a los 60 días y no admite los incrementales (D-001).
 - *Postgres gratuito en la nube (Neon, Supabase):* medio GB, poco para esta escala.
+
+---
+
+## D-005 · Índice encadenado con media geométrica y pesos del IPC
+
+**Fecha:** 2026-12-20 · **Fase:** 1
+
+**Decisión:** comparar cada producto consigo mismo en la misma sucursal, mes contra mes; promediar las variaciones con media geométrica (índice de Jevons) dentro de cada categoría del IPC y región; encadenar los meses, y sumar las categorías con los pesos del INDEC. El detalle está en los [requerimientos](01_requerimientos.md#6-método-del-índice-propio).
+
+**Por qué:**
+- SEPA no informa ventas, así que no hay con qué pesar cada producto. La media geométrica sin pesos es lo habitual en ese caso, y el INDEC también la usa para promediar los precios de una misma variedad ([metodología del IPC](https://www.indec.gob.ar/ftp/cuadros/economia/metodologia_ipc_nacional_2019.pdf), sección 5).
+- Comparar solo productos presentes los dos meses evita que una alta o una baja se lea como inflación.
+- Con los mismos pesos que el IPC, la brecha no se debe a que cada índice pese distinto las categorías.
+
+**Costo:** un producto que se vende poco pesa igual que uno que se vende mucho, y no se detecta la reducción de envases.
+
+**Descartadas:**
+- *Promedio simple de precios:* sube si una cadena agrega productos caros, aunque nada aumente.
+- *Media aritmética de las variaciones:* con dos productos, si uno se duplica y después vuelve a su precio y el otro no cambia, al encadenar da +12,5% en lugar de 0%.
+- *Canasta fija:* se achica todos los meses, porque los productos se discontinúan.
+
+---
+
+## D-006 · Precio de lista para el índice
+
+**Fecha:** 2026-12-20 · **Fase:** 1
+
+**Decisión:** el índice usa el precio de lista. Las promociones tienen KPIs propios (K15 y K16).
+
+**Por qué:** las cadenas no informan las promociones igual. El 2 de diciembre, Día las informó en el 8,1% de sus filas y Cooperativa Obrera en el 8,6%; Changomás y Cencosud, en ninguna. Con el precio promocional, la diferencia entre cadenas mediría quién carga mejor el archivo.
+
+**Costo:** si una cadena sube el precio de lista y lo compensa con promociones, el índice muestra un aumento que el cliente no paga.
+
+**Descartada:** *el menor entre lista y promoción*, por lo anterior y porque algunas exigen comprar varias unidades o pagar con cierto banco.
+
+---
+
+## D-007 · Canasta y categorías con reglas sobre la descripción
+
+**Fecha:** 2026-12-20 · **Fase:** 1
+
+**Decisión:** la canasta son los EAN que venden al menos 5 comercios (6.057 el 2 de diciembre). Cada uno se asigna a una categoría del IPC con una tabla de reglas sobre la descripción ("YERBA" → 01.2.1). Lo que ninguna regla reconoce queda "sin clasificar" y fuera del índice. Se revisa a mano una muestra y se publica el porcentaje de aciertos.
+
+**Por qué:** SEPA no trae categoría. La descripción suele empezar con el tipo de producto: las 300 primeras palabras más comunes cubren el 90% de la canasta. Una tabla de reglas se puede leer, corregir y testear con dbt.
+
+**Costo:** hay que escribir y mantener unas 300 reglas, y palabras como "CREMA" son ambiguas (¿de leche o para manos?) y necesitan una segunda palabra.
+
+**Descartadas:**
+- *Todos los EAN compartidos por 2 comercios o más:* son 21.061, más del triple de trabajo.
+- *Un modelo de lenguaje que clasifique:* cuesta dinero y es más difícil explicar por qué un producto quedó en una categoría.
+
+---
+
+## D-008 · Vigencias de precios en la nube y copia cruda en disco
+
+**Fecha:** 2026-12-20 · **Fase:** 1
+
+**Decisión:** en MotherDuck se guarda una fila por cada período en que un precio no cambió (producto, sucursal, precio, desde, hasta). La copia cruda de cada día, en Parquet, queda en el disco de la PC.
+
+**Por qué:** de un día al otro cambia el 1,65% de los precios. Repetir los otros gasta 3,6 GB por mes; las vigencias, unos 0,13 GB, sin perder detalle ([mediciones](01_requerimientos.md#7-qué-se-guarda-y-dónde)).
+
+**Costo:** la carga es más compleja. Hay que cerrar una vigencia cuando el producto desaparece, pero no cuando el comercio no informó ese día. Y los días se tienen que cargar en orden: corregir uno viejo obliga a rehacer los siguientes.
+
+**A resolver en la Fase 3:** la descarga corre en GitHub Actions y la copia cruda tiene que llegar a la PC. Una opción son los archivos adjuntos de cada ejecución (*artifacts*), que [duran hasta 90 días](https://docs.github.com/en/organizations/managing-organization-settings/configuring-the-retention-period-for-github-actions-artifacts-and-logs-in-your-organization). Falta confirmar cuánto espacio permite GitHub sin pagar.
+
+**Descartadas:**
+- *Todos los días completos en la nube:* llena los 10 GB en menos de 3 meses.
+- *Solo el promedio por cadena y región:* ocupa cuatro veces más que las vigencias y pierde las sucursales.
+
+---
+
+## D-009 · Región según las coordenadas de la sucursal
+
+**Fecha:** 2026-12-20 · **Fase:** 1
+
+**Decisión:** la región sale de las coordenadas, con la [API Georef](https://apis.datos.gob.ar/georef/api/) del Estado, que devuelve provincia y partido. Ciudad de Buenos Aires y los 24 partidos del conurbano son GBA; el resto de la provincia es Pampeana. El resultado se guarda en una tabla y solo se consulta la API por sucursales nuevas.
+
+**Por qué:** la provincia que declaran las cadenas no alcanza para separar el GBA, y además tiene errores. De 2.633 sucursales, 36 no la informan, una dice "Buenos Aires" en lugar del código y 50 tienen un código que no coincide con las coordenadas. En 23 casos Carrefour usó `AR-C` (Ciudad de Buenos Aires) para sucursales de Córdoba, que es `AR-X`.
+
+**Costo:** depende de que las coordenadas estén bien. En la prueba del 2026-12-20, Georef ubicó todas menos una, que tiene la longitud sin el signo menos. Las que no se puedan ubicar se corrigen a mano.
+
+**Descartada:** *usar la localidad:* es texto libre y cada cadena la escribe distinto.

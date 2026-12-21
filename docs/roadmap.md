@@ -26,15 +26,16 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - **El portal no guarda historia.** Tiene 7 recursos fijos, uno por día de la semana (`sepa_lunes.zip` … `sepa_domingo.zip`), y cada uno se pisa a los 7 días. Si no lo bajamos nosotros, se pierde.
 - **Tamaño:** cada zip pesa entre 320 y 336 MB (los mayoristas, entre 8,6 y 12,9 MB).
 - **Formato:** un zip con una carpeta por fecha y adentro un zip por comercio, cada uno con `comercio.csv`, `sucursales.csv` y `productos.csv`. Texto separado por `|`, en UTF-8.
-- **Lo que trajo el miércoles 2026-12-02:** 17 comercios, 3.111 sucursales y 15.058.155 filas de precios (una por producto y sucursal). El archivo más grande es el de Carrefour: 3.493.341 filas y 395 MB descomprimido.
+- **Lo que trajo el miércoles 2026-12-02:** 17 comercios, 3.024 sucursales y 15.058.155 filas de precios (una por producto y sucursal). El archivo más grande es el de Carrefour: 3.493.341 filas y 395 MB descomprimido.
 - **Columnas de `productos.csv` (17):** comercio, bandera, sucursal, `id_producto` (el código de barras), una marca de si el código es un EAN real, descripción, cantidad y unidad de la presentación, marca, precio de lista, precio por unidad de referencia (kilo, litro) y dos promociones (precio unitario y leyenda).
-- **Cadenas que informan:** Carrefour (4 banderas), Changomás (3), Cencosud (Jumbo, Disco, Vea), Día, Coto, La Anónima, Cooperativa Obrera, Toledo, Mariano Max, Comodín, California, Unicoop, La Agrícola Regional y Deheza. También informan Farmacity, Axion y una estación de servicio, que hay que dejar afuera.
+- **Cadenas que informan:** Carrefour (4 banderas), Changomás (3), Cencosud (Jumbo, Disco, Vea), Día, Coto, La Anónima, Cooperativa Obrera, Toledo, Mariano Max, Comodín, California, Unicoop y La Agrícola Regional. También informan Farmacity, Axion y una estación de servicio, que hay que dejar afuera. Deheza también queda afuera: informa solo 255 productos, casi todos de quiosco (Fase 1).
 - **Problemas de calidad visibles a simple vista** (el perfilado completo es la Fase 2):
   - Cada CSV termina con líneas en blanco y una línea de texto "Última actualización: …" que no es un dato.
   - La unidad de presentación viene escrita de al menos 25 formas distintas (`GR`, `gr`, `gr.`, `grm`, `UNI`, `EA`, `UD`, `un.`, `ML`, `cm3`, `cc.`…).
   - Hay productos con código interno y no EAN (por ejemplo, 72.509 filas de Coto): no sirven para comparar entre cadenas.
   - 70 precios en cero o negativos (California) y una fila con columnas de menos (Unicoop).
-  - 36 sucursales sin provincia y una con "Buenos Aires" en lugar del código ISO (`AR-B`).
+  - 36 sucursales sin provincia, una con "Buenos Aires" en lugar del código ISO (`AR-B`) y 50 con un código que no coincide con sus coordenadas.
+  - El archivo de sucursales de Comodín trae saltos de línea en el medio de 25 filas: leído línea por línea, cuenta sucursales de más.
   - Promociones sospechosas: La Agrícola Regional informa una segunda promoción en el 100% de sus filas.
 - **Volumen contra un almacenamiento gratuito típico de 10 GB:** sin las tiendas que no son supermercados y solo con EAN válidos quedan 14.505.750 filas y 1.576 MB de CSV **por día**. Guardar todo crudo lo llena en una semana. Agregando por cadena-bandera, provincia y producto quedan 2.109.832 filas por día; por comercio y producto, 135.839. De ahí sale la decisión de diseño más importante del proyecto (Fase 1).
 - **Productos comparables entre cadenas:** de 80.103 EAN distintos, 21.340 aparecen en al menos dos comercios y 6.227 en cinco o más. Alcanza de sobra para medir dispersión.
@@ -69,7 +70,7 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - [x] CI en verde en GitHub.
 - [x] Leer SEPA desde GitHub Actions: el portal no bloquea (falta una descarga completa, en la Fase 3).
 - [x] Conexión de dbt a DuckDB local probada con `dbt debug`.
-- [ ] GitHub Project con una tarjeta por fase.
+- [x] GitHub Project con una tarjeta por fase.
 - [x] Cuenta de MotherDuck en el plan Lite, sin tarjeta, y conexión probada con `dbt debug`.
 - [x] Looker Studio conectado a MotherDuck con una tabla de prueba: conector PostgreSQL con SSL, consulta personalizada y un gráfico de barras.
 
@@ -79,13 +80,13 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 
 *Cubre: convertir preguntas de negocio en métricas con fórmula y reglas.*
 
-- [ ] Stakeholders ficticios (por ejemplo, un equipo de análisis económico, un área de compras de una cadena y un medio de periodismo de datos) con 3 a 5 preguntas cada uno.
-- [ ] Método del índice propio: canasta de EAN comparables, índice de precios encadenado (media geométrica de las variaciones de precio, como los índices con datos de escáner), qué hacer con altas, bajas y faltantes, y cómo mapear productos a divisiones COICOP.
-- [ ] Qué precio usar: lista, promoción o el menor de los dos.
-- [ ] Mapa de sucursal a región del INDEC.
-- [ ] Decisión de grano y almacenamiento: qué se guarda crudo, dónde y por cuánto tiempo, y qué grano se guarda para siempre (por ejemplo, intervalos de vigencia de cada precio: una fila nueva solo cuando el precio cambia). Con el costo estimado en GB por mes.
-- [ ] Diccionario de KPIs: inflación propia por división, cadena y región; brecha contra el IPC; dispersión de un mismo EAN; frecuencia de cambios de precio; quién aumenta primero; peso de las promociones.
-- [ ] Bocetos del tablero y criterios de aceptación.
+- [x] Stakeholders ficticios (por ejemplo, un equipo de análisis económico, un área de compras de una cadena y un medio de periodismo de datos) con 3 a 5 preguntas cada uno.
+- [x] Método del índice propio: canasta de EAN comparables, índice de precios encadenado (media geométrica de las variaciones de precio, como los índices con datos de escáner), qué hacer con altas, bajas y faltantes, y cómo mapear productos a divisiones COICOP.
+- [x] Qué precio usar: lista, promoción o el menor de los dos.
+- [x] Mapa de sucursal a región del INDEC.
+- [x] Decisión de grano y almacenamiento: qué se guarda crudo, dónde y por cuánto tiempo, y qué grano se guarda para siempre (por ejemplo, intervalos de vigencia de cada precio: una fila nueva solo cuando el precio cambia). Con el costo estimado en GB por mes.
+- [x] Diccionario de KPIs: inflación propia por división, cadena y región; brecha contra el IPC; dispersión de un mismo EAN; frecuencia de cambios de precio; quién aumenta primero; peso de las promociones.
+- [x] Bocetos del tablero y criterios de aceptación.
 
 📦 `docs/01_requerimientos.md`, `docs/kpi_diccionario.md`
 
@@ -103,7 +104,7 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 
 *Cubre: carga incremental, idempotencia y costo.*
 
-- [ ] Descarga del zip del día con reintentos, control de que la fecha de adentro sea la esperada y de que no se haya bajado antes.
+- [ ] **Se adelanta a la Fase 2, para no perder más días:** descarga del zip del día con reintentos, control de que la fecha de adentro sea la esperada y de que no se haya bajado antes.
 - [ ] Copia cruda en Parquet, comprimida y particionada por fecha.
 - [ ] Carga a DuckDB por fecha: volver a correr un día reemplaza ese día, no lo duplica.
 - [ ] Tabla de control de cargas: fecha, archivo, filas por comercio, duración y resultado.
