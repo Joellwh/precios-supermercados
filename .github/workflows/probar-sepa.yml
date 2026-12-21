@@ -1,11 +1,11 @@
-# ¿El portal de SEPA deja entrar a los servidores de GitHub? De la respuesta
+# ¿El portal de SEPA deja bajar desde los servidores de GitHub? De la respuesta
 # depende dónde corre la descarga diaria (docs/riesgos.md).
 name: probar SEPA
 
 on:
   workflow_dispatch:
   pull_request:
-    paths: [src/sepa.py, .github/workflows/probar-sepa.yml]
+    paths: [src/sepa.py, src/descarga.py, .github/workflows/probar-sepa.yml]
 
 permissions:
   contents: read
@@ -13,7 +13,7 @@ permissions:
 jobs:
   probar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -23,3 +23,10 @@ jobs:
 
       - name: Leer el principio de cada zip
         run: python -m src.sepa
+
+      - name: Bajar y controlar un zip completo
+        run: |
+          inicio=$(date +%s)
+          python -m src.descarga zips --maximo 1
+          echo "Tardó $(( $(date +%s) - inicio )) segundos"
+          ls -l zips
