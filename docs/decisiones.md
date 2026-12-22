@@ -213,3 +213,17 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 **Costo:** el mínimo de 20 días y la ventana de 14 son un criterio razonable y no una medición: la muestra tiene 8 días.
 
 **Descartada:** *esperar a tener un mes de datos:* para entonces ya se podría calcular el primer índice.
+
+---
+
+## D-014 · Los datos crudos quedan en Parquet y DuckDB los lee con vistas
+
+**Fecha:** 2026-12-22 · **Fase:** 3
+
+**Decisión:** cada día se convierte en tres archivos Parquet, que se reemplazan enteros si el día se vuelve a cargar. DuckDB no copia esos datos: los lee con vistas y guarda solo la tabla de control, `crudo.cargas`.
+
+**Por qué:** el plan era copiar cada día a una tabla con borrar e insertar por fecha. Medido con el 2 de diciembre, un día ocupa 398 MB como tabla y 118 MB en Parquet. Además, repetir un día dejó el archivo de DuckDB 400 MB más grande, porque el espacio borrado no se devuelve al disco. Reemplazar archivos da el mismo resultado (un día repetido no se duplica) y ocupa menos de un tercio.
+
+**Costo:** las vistas guardan la ruta de la carpeta: si se mueve, hay que volver a correr la carga. Y la base sola no alcanza, hacen falta también los Parquet.
+
+**Descartada:** *tabla con borrar e insertar por fecha:* unos 145 GB por año, además de los Parquet. Esa estrategia se usa en los modelos de dbt (Fase 4), que guardan muchas menos filas.

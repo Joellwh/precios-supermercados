@@ -1,11 +1,9 @@
-import io
-import zipfile
 from datetime import date
 
 import duckdb
 import pytest
 
-from src.conversion import COLUMNAS_PRODUCTOS, convertir_dia, fecha_del_pie, leer_filas
+from src.conversion import convertir_dia, fecha_del_pie, leer_filas
 
 PIE = "\r\n\r\nÚltima actualización: 2026-12-01T03:59:59-03:00\r\n"
 
@@ -30,22 +28,7 @@ def test_fecha_del_pie_con_y_sin_tilde():
     assert fecha_del_pie("sin pie") is None
 
 
-def crear_zip(ruta, filas_productos):
-    interno = io.BytesIO()
-    with zipfile.ZipFile(interno, "w") as z:
-        z.writestr("comercio.csv", "a|b|c|d|e|f|g|h\r\n5|1|30|Sol SA|El Sol||2026|1.0" + PIE)
-        sucursal = "|".join(
-            ["5", "1", "9", "Centro", "Super", "", "", "-34.6", "-58.4"] + [""] * 12
-        )
-        z.writestr("Sucursales.csv", "|".join(["x"] * 21) + "\r\n" + sucursal + PIE)
-        z.writestr(
-            "productos.csv", "\r\n".join(["|".join(COLUMNAS_PRODUCTOS), *filas_productos]) + PIE
-        )
-    with zipfile.ZipFile(ruta, "w") as z:
-        z.writestr("2026-12-02/sepa_5.zip", interno.getvalue())
-
-
-def test_convertir_dia_no_pierde_filas_y_cuenta_las_ilegibles(tmp_path):
+def test_convertir_dia_no_pierde_filas_y_cuenta_las_ilegibles(tmp_path, crear_zip):
     crear_zip(
         tmp_path / "sepa_2026-12-02.zip",
         [
@@ -72,7 +55,7 @@ def test_convertir_dia_no_pierde_filas_y_cuenta_las_ilegibles(tmp_path):
     assert len(list(salida.iterdir())) == 3  # no quedan temporales
 
 
-def test_convertir_dia_falla_si_cambian_las_columnas(tmp_path, monkeypatch):
+def test_convertir_dia_falla_si_cambian_las_columnas(tmp_path, monkeypatch, crear_zip):
     crear_zip(tmp_path / "sepa_2026-12-02.zip", [])
     monkeypatch.setattr("src.conversion.COLUMNAS_PRODUCTOS", ["otra"])
     with pytest.raises(ValueError, match="cambiaron las columnas"):

@@ -25,6 +25,7 @@ py -3.12 -m venv .venv
 pip install -r requirements.txt
 pytest
 python -m src.sepa   # qué días hay publicados ahora en el portal
+python -m src.carga --maximo 1   # baja y carga un día de precios (unos 330 MB)
 ```
 
 Para probar dbt contra DuckDB local (crea `data/precios.duckdb`):
@@ -46,5 +47,6 @@ dbt debug --profiles-dir . --target motherduck
 - [Roadmap](docs/roadmap.md)
 - [Requerimientos](docs/01_requerimientos.md) y [diccionario de KPIs](docs/kpi_diccionario.md)
 - [Calidad de datos](docs/02_calidad_datos.md) y [notebook de perfilado](notebooks/02_perfilado.ipynb)
+- [Ingesta](docs/ingesta.md)
 - [Decisiones](docs/decisiones.md)
 - [Riesgos](docs/riesgos.md)
