@@ -1,13 +1,13 @@
 # Diccionario de KPIs
 
-**Fase:** 1 · **Estado:** aprobado (2026-12-20) · **Requerimientos:** [01_requerimientos.md](01_requerimientos.md)
+**Fase:** 1 · **Estado:** aprobado (2026-12-20), umbrales y valores ajustados en la [Fase 2](02_calidad_datos.md) · **Requerimientos:** [01_requerimientos.md](01_requerimientos.md)
 
 Cada KPI tiene una única definición. El código (K01, K02…) es el que se usa en los requerimientos, en los modelos de dbt y en los tests.
 
 ## Cómo leer este documento
 
 - **Granularidad:** el nivel más fino en el que el KPI tiene sentido.
-- **Valor de la muestra:** calculado con los archivos del 2 al 9 de diciembre de 2026. Sirve para saber qué orden de magnitud esperar, **no es un resultado del proyecto**. Se calculó una sola vez y sin filtrar las variaciones absurdas; la Fase 2 lo rehace con código testeado. K10 y K11 incluyen a Deheza, que es el 0,05% de las filas.
+- **Valor de la muestra:** calculado con los archivos del 2 al 9 de diciembre de 2026. Sirve para saber qué orden de magnitud esperar, **no es un resultado del proyecto**. K08 y K10 a K12 salen del [notebook de la Fase 2](../notebooks/02_perfilado.ipynb), sin filtrar las variaciones absurdas y sin Unicoop, que manda un archivo congelado (D-011).
 - **Cadena** es la bandera y **comercio** es la empresa (regla R2).
 
 ---
@@ -28,20 +28,20 @@ Cada KPI tiene una única definición. El código (K01, K02…) es el que se usa
 
 | Código | KPI | Fórmula | Granularidad | Valor de la muestra |
 |---|---|---|---|---|
-| **K08** | Dispersión de un producto | Precio más alto / precio más bajo entre cadenas, con la mediana de las sucursales de cada una. Solo productos de la canasta. Se resume con la mediana de los productos. | Día × producto × región | 1,32: el comercio más caro cobra 32% más que el más barato (2 de diciembre, todo el país, entre comercios). En uno de cada diez productos, 76% más o todavía más. |
+| **K08** | Dispersión de un producto | Precio más alto / precio más bajo entre cadenas, con la mediana de las sucursales de cada una. Solo productos de la canasta. Se resume con la mediana de los productos. | Día × producto × región | 1,18: el comercio más caro cobra 18% más que el más barato (2 de diciembre, todo el país, entre comercios). En uno de cada diez productos, 50% más o todavía más. La Fase 1 decía 1,32 porque incluía los precios viejos de Unicoop. |
 | **K09** | Posición de precio | Precio de la cadena / media geométrica de las demás, promediado (media geométrica) sobre los productos que tienen en común. 1,05 = 5% más cara. | Mes × cadena × región × categoría | Se calcula en la Fase 4 |
 
 ## Movimientos de precios
 
 | Código | KPI | Fórmula | Granularidad | Valor de la muestra |
 |---|---|---|---|---|
-| **K10** | Frecuencia de cambio | Precios de lista distintos a los del día anterior / precios presentes los dos días, en la misma sucursal | Día × cadena × categoría | 1,65% por día; entre 0,34% y 4,08% según el día |
+| **K10** | Frecuencia de cambio | Precios de lista distintos a los del día anterior / precios presentes los dos días, en la misma sucursal | Día × cadena × categoría | 1,65% por día; entre 0,34% y 4,09% según el día |
 | **K11** | % de cambios que son aumentos | Cambios hacia arriba / total de cambios | Día × cadena × categoría | 60% |
-| **K12** | Tamaño del cambio | Mediana de precio nuevo / precio anterior − 1, por separado para subas y bajas | Día × cadena × categoría | Se calcula en la Fase 2 |
+| **K12** | Tamaño del cambio | Mediana de precio nuevo / precio anterior − 1, por separado para subas y bajas | Día × cadena × categoría | +5,6% las subas y −4,4% las bajas |
 | **K13** | Liderazgo en aumentos | De los episodios en los que participa una cadena, % en los que aumentó primero | Trimestre × cadena × categoría | Necesita meses de historia |
 | **K14** | Días de demora | Mediana de días entre el primer aumento de un episodio y el de cada cadena que siguió | Trimestre × cadena × categoría | Necesita meses de historia |
 
-**Qué es un episodio (K13 y K14).** El mismo producto aumenta en al menos 3 cadenas de comercios distintos en 14 días. Una cadena "aumenta" el día en que su precio sube 1% o más y supera el máximo de los 14 días anteriores: así, volver al precio normal después de una oferta no cuenta como aumento. Si dos aumentan el mismo día, comparten el primer lugar. Los tres umbrales son provisorios.
+**Qué es un episodio (K13 y K14).** El mismo producto aumenta en al menos 3 cadenas de comercios distintos en 14 días. Una cadena "aumenta" el día en que su precio sube 1% o más y supera el máximo de los 14 días anteriores: así, volver al precio normal después de una oferta no cuenta como aumento. Además, la suba tiene que mantenerse 3 días: en Día, el 29% se deshace antes. Si dos aumentan el mismo día, comparten el primer lugar. Los umbrales están en [D-013](decisiones.md#d-013--umbrales-fijados-antes-de-ver-el-índice).
 
 Que una cadena aumente primero no prueba que las demás la copien: puede ser que el proveedor les haya aumentado a todas.
 
@@ -59,11 +59,11 @@ Que una cadena aumente primero no prueba que las demás la copien: puede ser que
 
 | Código | KPI | Fórmula | Granularidad | Valor de la muestra |
 |---|---|---|---|---|
-| **K17** | Comercios que informaron | Comercios con datos ese día / 13 esperados | Día | Faltó uno (La Agrícola Regional) el 6, 7 y 9 de diciembre |
-| **K18** | Productos de la canasta con precio | Productos de la canasta con al menos un precio en la región / total de la canasta | Día × región | Entre 6.001 (Noreste) y 6.057 (Pampeana), de 6.057 (2 de diciembre) |
+| **K17** | Comercios que informaron | Comercios con datos actuales ese día / 12 esperados | Día | Faltó uno (La Agrícola Regional) el 6, 7 y 9 de diciembre |
+| **K18** | Productos de la canasta con precio | Productos de la canasta con al menos un precio en la región / total de la canasta | Día × región | Entre 5.518 (Noreste) y 5.553 (Pampeana), de 5.553 (2 de diciembre) |
 
 El Noreste tiene solo 44 sucursales de 6 comercios: sus números van a ser los más inestables.
 
 ## Cambios a este diccionario
 
-Un KPI publicado no se redefine: si cambia la regla, se crea uno nuevo con otro código y se registra la decisión en [decisiones.md](decisiones.md). Los umbrales provisorios son la excepción: se fijan en la Fase 2.
+Un KPI publicado no se redefine: si cambia la regla, se crea uno nuevo con otro código y se registra la decisión en [decisiones.md](decisiones.md). Los umbrales provisorios de la Fase 1 fueron la excepción: quedaron fijos en la Fase 2, antes de publicar ningún KPI.

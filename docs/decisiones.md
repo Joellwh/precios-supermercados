@@ -106,7 +106,7 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 
 **Fecha:** 2026-12-20 · **Fase:** 1
 
-**Decisión:** la canasta son los EAN que venden al menos 5 comercios (6.057 el 2 de diciembre). Cada uno se asigna a una categoría del IPC con una tabla de reglas sobre la descripción ("YERBA" → 01.2.1). Lo que ninguna regla reconoce queda "sin clasificar" y fuera del índice. Se revisa a mano una muestra y se publica el porcentaje de aciertos.
+**Decisión:** la canasta son los EAN que venden al menos 5 comercios (6.057 el 2 de diciembre; 5.553 sin Unicoop, D-011). Cada uno se asigna a una categoría del IPC con una tabla de reglas sobre la descripción ("YERBA" → 01.2.1). Lo que ninguna regla reconoce queda "sin clasificar" y fuera del índice. Se revisa a mano una muestra y se publica el porcentaje de aciertos.
 
 **Por qué:** SEPA no trae categoría. La descripción suele empezar con el tipo de producto: las 300 primeras palabras más comunes cubren el 90% de la canasta. Una tabla de reglas se puede leer, corregir y testear con dbt.
 
@@ -170,3 +170,46 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 - *Solo la PC:* la conexión corrompe descargas y la PC no siempre está prendida.
 - *Convertir a Parquet antes de guardar:* ocupa un tercio, pero deja de ser el original y cualquier error de la conversión se perdería para siempre.
 
+---
+
+## D-011 · Un archivo congelado cuenta como "no informó"
+
+**Fecha:** 2026-12-22 · **Fase:** 2
+
+**Decisión:** si la fecha que figura al pie del archivo de un comercio tiene más de 7 días de atraso, ese comercio se trata como si ese día no hubiera informado. Hoy es el caso de Unicoop, que repite todos los días el archivo del 11 de junio de 2025. Quedan 12 comercios activos y la canasta pasa de 6.057 a 5.553 productos.
+
+**Por qué:** sus precios de hace un año y medio parecen una cadena baratísima. Era la más barata en el 37% de los productos de la canasta, y llevaba la diferencia típica entre cadenas de 18% a 32%. En el índice habría sumado una cadena con inflación cero.
+
+**Costo:** 504 productos dejan de llegar a los 5 comercios y salen de la canasta.
+
+**Descartadas:**
+- *Sacar a Unicoop por su número, como a Farmacity:* no detecta al próximo que se congele, ni lo deja volver si se actualiza.
+- *Mirar si los precios no cambian:* California pasó 4 días seguidos sin cambiar ninguno y su archivo es del día.
+
+---
+
+## D-012 · Un precio se cierra recién a los 7 días de ausencia
+
+**Fecha:** 2026-12-22 · **Fase:** 2
+
+**Decisión:** la vigencia de un precio (D-008) se cierra cuando cambia, o cuando el producto falta 7 días seguidos en una sucursal. Si vuelve antes con el mismo precio, sigue la misma vigencia. Los días que faltó se guardan como días sin dato.
+
+**Por qué:** en 8 días hubo más de un millón de ausencias que terminaron con el producto de vuelta, la mayoría por días parciales de Día y Cooperativa Obrera. Cerrar y volver a abrir cada una llenaría la tabla de altas y bajas falsas.
+
+**Costo:** un producto que se discontinúa aparece como vigente hasta 7 días de más. El índice no se entera, porque promedia solo los días con dato.
+
+**Descartada:** *marcar solo los días parciales y cerrar todo lo demás:* también hay casi 100.000 ausencias cortas en comercios que esos días informaron bien.
+
+---
+
+## D-013 · Umbrales fijados antes de ver el índice
+
+**Fecha:** 2026-12-22 · **Fase:** 2
+
+**Decisión:** los umbrales de R7, R8, R9 y K13 quedan fijos con los valores de [calidad de datos](02_calidad_datos.md#umbrales-definitivos). Desde acá, cambiar uno exige una decisión nueva que muestre el índice con el valor viejo y con el nuevo.
+
+**Por qué:** si se eligieran mirando el índice, sería fácil quedarse, aun sin querer, con los que lo acercan al IPC.
+
+**Costo:** el mínimo de 20 días y la ventana de 14 son un criterio razonable y no una medición: la muestra tiene 8 días.
+
+**Descartada:** *esperar a tener un mes de datos:* para entonces ya se podría calcular el primer índice.

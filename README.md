@@ -2,7 +2,7 @@
 
 Medir la inflación argentina por cuenta propia, con los precios que las cadenas de supermercados informan todos los días al programa Precios Claros (base SEPA), y compararla con el IPC del INDEC.
 
-**Estado:** Fase 2, perfilado. Los archivos diarios de SEPA se guardan solos en las [releases](https://github.com/Joellwh/precios-supermercados/releases) desde diciembre de 2026. El plan completo está en el [roadmap](docs/roadmap.md).
+**Estado:** Fase 2 terminada: los datos están revisados y los umbrales, fijados. Sigue la carga incremental (Fase 3). Los archivos diarios de SEPA se guardan solos en las [releases](https://github.com/Joellwh/precios-supermercados/releases) desde diciembre de 2026. El plan completo está en el [roadmap](docs/roadmap.md).
 
 ## Qué quiere responder
 
@@ -44,5 +44,7 @@ dbt debug --profiles-dir . --target motherduck
 ## Documentos
 
 - [Roadmap](docs/roadmap.md)
+- [Requerimientos](docs/01_requerimientos.md) y [diccionario de KPIs](docs/kpi_diccionario.md)
+- [Calidad de datos](docs/02_calidad_datos.md) y [notebook de perfilado](notebooks/02_perfilado.ipynb)
 - [Decisiones](docs/decisiones.md)
 - [Riesgos](docs/riesgos.md)

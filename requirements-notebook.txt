@@ -1,0 +1,5 @@
+# Solo para abrir o volver a correr el notebook de la Fase 2. Los tests y la
+# descarga diaria no lo necesitan, por eso no está en requirements.txt.
+-r requirements.txt
+notebook==7.7.0
+ipykernel==7.4.0
