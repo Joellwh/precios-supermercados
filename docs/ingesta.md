@@ -1,10 +1,10 @@
 # Ingesta
 
-**Fase:** 3 · **Código:** [src/descarga.py](../src/descarga.py), [src/conversion.py](../src/conversion.py) y [src/carga.py](../src/carga.py)
+**Fase:** 3 · **Código:** [src/descarga.py](../src/descarga.py), [src/conversion.py](../src/conversion.py), [src/carga.py](../src/carga.py) y [src/ipc.py](../src/ipc.py)
 
-Cómo llega un día de precios desde el portal hasta una tabla que se puede consultar. Falta la carga del IPC y del dólar, y la publicación en MotherDuck.
+Cómo llegan los precios y el IPC desde sus fuentes hasta una tabla que se puede consultar. Falta la carga del dólar, frenada por el BCRA ([riesgos](riesgos.md)), y la publicación en MotherDuck.
 
-## El recorrido
+## El recorrido de los precios
 
 ```
 portal de SEPA ──(1)──> release del repo ──(2)──> Parquet ──(3)──> vistas en DuckDB
@@ -57,3 +57,16 @@ Los datos crudos no se corrigen. Las reglas de [calidad de datos](02_calidad_dat
 | `resultado` | `ok` o `error` |
 | `detalle` | El motivo, si falló |
 | `comercios`, `filas`, `filas_ilegibles` | Lo que se leyó |
+
+## El IPC
+
+```powershell
+python -m src.ipc
+```
+
+Baja [`serie_ipc_aperturas.csv`](https://www.indec.gob.ar/ftp/cuadros/economia/serie_ipc_aperturas.csv) del INDEC y reemplaza la tabla `crudo.ipc`: una fila por categoría, mes y región, con el índice base diciembre de 2016. Cada intento queda en `crudo.cargas_ipc`.
+
+- **Se reemplaza entera.** El INDEC publica toda la serie cada mes y puede corregir meses viejos. Son 31.200 filas: no hace falta cargar solo lo nuevo.
+- **Todo o nada.** Va en una transacción. Si cambian las columnas, falta alguna de las 9 categorías que se comparan en alguna región, o la serie llega más corta o más vieja que la guardada, queda la anterior.
+- **Hay 36 filas sin índice,** entre abril y julio de 2020, en ropa, calzado y restaurantes. Ninguna es una de las 9 categorías.
+- **Contraste (2026-12-22):** las 30.886 variaciones mensuales que se pueden recalcular desde el índice coinciden con las que publica el INDEC.

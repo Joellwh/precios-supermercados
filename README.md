@@ -26,6 +26,7 @@ pip install -r requirements.txt
 pytest
 python -m src.sepa   # qué días hay publicados ahora en el portal
 python -m src.carga --maximo 1   # baja y carga un día de precios (unos 330 MB)
+python -m src.ipc   # baja y carga el IPC del INDEC
 ```
 
 Para probar dbt contra DuckDB local (crea `data/precios.duckdb`):
