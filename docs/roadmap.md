@@ -109,7 +109,7 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - [x] Carga por fecha: volver a correr un día reemplaza ese día, no lo duplica. DuckDB lee los Parquet con vistas en lugar de copiarlos (D-014).
 - [x] Tabla de control de cargas: fecha, filas, duración, resultado y error. Las filas por comercio están en `crudo.archivos`.
 - [x] IPC con una carga propia, más chica.
-- [ ] Dólar: el BCRA bloquea las consultas desde Python. Falta decidir cómo traerlo ([riesgos](riesgos.md)).
+- [x] Dólar desde un archivo bajado a mano, una vez por mes ([D-015](decisiones.md)).
 - [ ] Token de MotherDuck como secreto de GitHub, nunca en el código.
 - [ ] Ejecución programada diaria de la carga. La descarga ya corre sola en GitHub Actions.
 

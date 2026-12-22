@@ -227,3 +227,17 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 **Costo:** las vistas guardan la ruta de la carpeta: si se mueve, hay que volver a correr la carga. Y la base sola no alcanza, hacen falta también los Parquet.
 
 **Descartada:** *tabla con borrar e insertar por fecha:* unos 145 GB por año, además de los Parquet. Esa estrategia se usa en los modelos de dbt (Fase 4), que guardan muchas menos filas.
+
+## D-015 · El dólar se baja a mano, una vez por mes
+
+**Fecha:** 2026-12-22 · **Fase:** 3
+
+**Decisión:** la serie del dólar mayorista se guarda desde el navegador una vez por mes, y `src/dolar.py` controla el archivo y lo carga.
+
+**Por qué:** el BCRA responde con error 403 a las consultas hechas desde Python. El dólar se usa en un solo indicador (K07), que es mensual, así que un paso manual por mes alcanza.
+
+**Costo:** es el único dato que no se actualiza solo. Si nadie lo baja, a K07 le falta el último mes.
+
+**Descartadas:**
+- *Cambiar el nombre con el que se presenta el programa:* funciona, pero es esquivar un bloqueo que puso el sitio.
+- *Sacar el dólar del alcance:* se pierde la pregunta E4, si los aumentos acompañan al dólar.
