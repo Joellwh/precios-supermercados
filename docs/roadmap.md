@@ -105,9 +105,9 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 *Cubre: carga incremental, idempotencia y costo.*
 
 - [x] **Adelantada a la Fase 2, para no perder más días:** descarga diaria con reintentos, control de tamaño, CRC y fecha, y copia de cada zip original en una release del repo por mes (D-010).
-- [ ] Copia de trabajo en Parquet, comprimida y particionada por fecha, hecha a partir de las releases. La conversión ya está escrita (`src/conversion.py`, Fase 2); falta bajar cada día de las releases.
-- [ ] Carga a DuckDB por fecha: volver a correr un día reemplaza ese día, no lo duplica.
-- [ ] Tabla de control de cargas: fecha, archivo, filas por comercio, duración y resultado.
+- [x] Copia de trabajo en Parquet, comprimida y con un archivo por fecha, hecha a partir de las releases.
+- [x] Carga por fecha: volver a correr un día reemplaza ese día, no lo duplica. DuckDB lee los Parquet con vistas en lugar de copiarlos (D-014).
+- [x] Tabla de control de cargas: fecha, filas, duración, resultado y error. Las filas por comercio están en `crudo.archivos`.
 - [ ] IPC y dólar con cargas propias, más chicas.
 - [ ] Token de MotherDuck como secreto de GitHub, nunca en el código.
 - [ ] Ejecución programada diaria de la carga. La descarga ya corre sola en GitHub Actions.
