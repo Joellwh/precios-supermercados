@@ -27,6 +27,7 @@ pytest
 python -m src.sepa   # qué días hay publicados ahora en el portal
 python -m src.carga --maximo 1   # baja y carga un día de precios (unos 330 MB)
 python -m src.ipc   # baja y carga el IPC del INDEC
+python -m src.dolar data/dolar.json   # carga el dólar, bajado a mano (docs/ingesta.md)
 ```
 
 Para probar dbt contra DuckDB local (crea `data/precios.duckdb`):

@@ -1,8 +1,8 @@
 # Ingesta
 
-**Fase:** 3 · **Código:** [src/descarga.py](../src/descarga.py), [src/conversion.py](../src/conversion.py), [src/carga.py](../src/carga.py) y [src/ipc.py](../src/ipc.py)
+**Fase:** 3 · **Código:** [src/descarga.py](../src/descarga.py), [src/conversion.py](../src/conversion.py), [src/carga.py](../src/carga.py), [src/ipc.py](../src/ipc.py) y [src/dolar.py](../src/dolar.py)
 
-Cómo llegan los precios y el IPC desde sus fuentes hasta una tabla que se puede consultar. Falta la carga del dólar, frenada por el BCRA ([riesgos](riesgos.md)), y la publicación en MotherDuck.
+Cómo llegan los precios, el IPC y el dólar desde sus fuentes hasta una tabla que se puede consultar. Falta la publicación en MotherDuck.
 
 ## El recorrido de los precios
 
@@ -70,3 +70,20 @@ Baja [`serie_ipc_aperturas.csv`](https://www.indec.gob.ar/ftp/cuadros/economia/s
 - **Todo o nada.** Va en una transacción. Si cambian las columnas, falta alguna de las 9 categorías que se comparan en alguna región, o la serie llega más corta o más vieja que la guardada, queda la anterior.
 - **Hay 36 filas sin índice,** entre abril y julio de 2020, en ropa, calzado y restaurantes. Ninguna es una de las 9 categorías.
 - **Contraste (2026-12-22):** las 30.886 variaciones mensuales que se pueden recalcular desde el índice coinciden con las que publica el INDEC.
+
+## El dólar
+
+Es el único paso manual, una vez por mes, porque el BCRA bloquea las consultas hechas desde Python ([D-015](decisiones.md)).
+
+1. Abrir en el navegador [la serie del mayorista](https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/5?desde=2026-11-01&limit=1000).
+2. Guardarla con `Ctrl+S` como `dolar.json` en la carpeta `data`, reemplazando la anterior.
+3. Cargarla:
+
+```powershell
+python -m src.dolar data/dolar.json
+```
+
+- **El link es siempre el mismo.** Trae toda la serie desde noviembre de 2026, el mes anterior al primer día de precios, y reemplaza la tabla `crudo.dolar`: una fila por día hábil. Si un mes se saltea, el siguiente lo completa.
+- **Conviene hacerlo al empezar cada mes,** con el anterior cerrado: K07 usa el promedio mensual.
+- **Todo o nada.** Si el archivo no es la serie del mayorista, está incompleto, o es más corto o más viejo que lo guardado, queda la serie anterior.
+- **Límite:** la respuesta trae hasta 1.000 días hábiles, unos cuatro años. Después la carga avisa que el archivo está incompleto.
