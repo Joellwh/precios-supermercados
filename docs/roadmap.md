@@ -33,7 +33,7 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
   - Cada CSV termina con líneas en blanco y una línea de texto "Última actualización: …" que no es un dato.
   - La unidad de presentación viene escrita de al menos 25 formas distintas (`GR`, `gr`, `gr.`, `grm`, `UNI`, `EA`, `UD`, `un.`, `ML`, `cm3`, `cc.`…).
   - Hay productos con código interno y no EAN (por ejemplo, 72.509 filas de Coto): no sirven para comparar entre cadenas.
-  - 70 precios en cero o negativos (California) y una fila con columnas de menos (Unicoop).
+  - 70 precios en cero (California).
   - 36 sucursales sin provincia, una con "Buenos Aires" en lugar del código ISO (`AR-B`) y 50 con un código que no coincide con sus coordenadas.
   - El archivo de sucursales de Comodín trae saltos de línea en el medio de 25 filas: leído línea por línea, cuenta sucursales de más.
   - Promociones sospechosas: La Agrícola Regional informa una segunda promoción en el 100% de sus filas.
@@ -92,20 +92,20 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 
 ## Fase 2: Perfilado
 
-- [ ] Notebook que perfile dos o más días seguidos de SEPA, con funciones testeadas.
-- [ ] Cuántos precios cambian de un día al otro (define si los intervalos de vigencia resuelven el volumen).
-- [ ] Estabilidad de las claves: ¿una sucursal conserva su id? ¿un EAN cambia de descripción?
-- [ ] Catálogo de unidades de medida y su normalización; precios absurdos; promociones raras; sucursales sin provincia.
-- [ ] Cada hallazgo con gravedad y decisión, y la lista de tests de dbt que salen de ahí.
+- [x] Notebook que perfile dos o más días seguidos de SEPA, con funciones testeadas.
+- [x] Cuántos precios cambian de un día al otro (define si los intervalos de vigencia resuelven el volumen).
+- [x] Estabilidad de las claves: ¿una sucursal conserva su id? ¿un EAN cambia de descripción?
+- [x] Catálogo de unidades de medida y su normalización; precios absurdos; promociones raras; sucursales sin provincia.
+- [x] Cada hallazgo con gravedad y decisión, y la lista de tests de dbt que salen de ahí.
 
-📦 `docs/02_calidad_datos.md`
+📦 `docs/02_calidad_datos.md`, `notebooks/02_perfilado.ipynb`
 
 ## Fase 3: Ingesta incremental
 
 *Cubre: carga incremental, idempotencia y costo.*
 
 - [x] **Adelantada a la Fase 2, para no perder más días:** descarga diaria con reintentos, control de tamaño, CRC y fecha, y copia de cada zip original en una release del repo por mes (D-010).
-- [ ] Copia de trabajo en Parquet, comprimida y particionada por fecha, hecha a partir de las releases.
+- [ ] Copia de trabajo en Parquet, comprimida y particionada por fecha, hecha a partir de las releases. La conversión ya está escrita (`src/conversion.py`, Fase 2); falta bajar cada día de las releases.
 - [ ] Carga a DuckDB por fecha: volver a correr un día reemplaza ese día, no lo duplica.
 - [ ] Tabla de control de cargas: fecha, archivo, filas por comercio, duración y resultado.
 - [ ] IPC y dólar con cargas propias, más chicas.
