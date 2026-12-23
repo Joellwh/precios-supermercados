@@ -121,9 +121,11 @@ En el esquema `crudo` de la nube quedan:
 - Si el comercio no informó, sus filas no se tocan.
 - Solo entran supermercados, productos con EAN y precios mayores que cero, sin archivos congelados.
 - Si un producto viene repetido en una sucursal, queda el precio más bajo.
-- Los días van en orden, desde el 2026-12-02. Un día que aparece tarde no se agrega: hay que borrar las tablas y publicar todo de nuevo.
+- Los días van en orden, desde el 2026-12-02. Un día que aparece tarde no se agrega: hay que borrar las tablas y publicar todo de nuevo. Si falta uno en el medio, la publicación sigue con el siguiente sin avisar.
 - Cada día entra en una transacción, que se confirma solo si las vigencias abiertas son tantas como los precios del día.
 
 **Contraste (2026-12-22):** con los 8 días del 2 al 9 publicados en un archivo local, se reconstruyó cada día desde las vigencias para 4 de cada 100 EAN. Los 4.639.167 precios coinciden con los Parquet originales, con su promoción y sin que falte ni sobre ninguno.
 
-**En MotherDuck (2026-12-22):** los días 2 y 3 se publicaron desde la PC en una base de prueba, con las mismas cantidades que en el archivo local. Tardaron 55 y 105 segundos. A ese ritmo, un mes gasta como mucho una hora de las 10 gratuitas.
+**Primera publicación (2026-12-22):** los 20 días del 2 al 21 se publicaron desde la PC en unas dos horas y quedaron en 23.277.162 vigencias. Después se bajó una copia de la nube y se comparó con los Parquet: la cantidad de precios coincide en los 20 días, y los 11.149.255 precios de 4 de cada 100 EAN son iguales, con su promoción. El IPC también.
+
+**Cuánto tarda.** El plan gratuito tiene, además de las 10 horas por mes, un límite de [20 minutos de CPU por día](https://motherduck.com/docs/about-motherduck/billing/managing-billing/), que se recupera de a poco a lo largo de 24 horas. Al agotarse no cobra ni corta: las consultas siguen, mucho más lentas. Pasó durante la primera publicación: cada día tardó entre 80 y 601 segundos, y los últimos, cerca de 5 minutos. El workflow corta a los 60 minutos, así que un día debería entrar aun con el límite agotado (falta verlo en GitHub Actions); para publicar muchos juntos conviene la PC.
