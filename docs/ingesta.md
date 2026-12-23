@@ -48,6 +48,13 @@ Los Parquet no se corrigen. Las reglas de [calidad de datos](02_calidad_datos.md
 | Falla un día de varios | Los demás se cargan igual, y el comando termina con error para que se note. |
 | Un comercio no informó | No es un error de la carga: se ve en `crudo.archivos` y lo avisa un test de dbt. |
 
+## Los días 10 al 14 de diciembre
+
+El portal ya los había pisado cuando empezó la descarga diaria. Salen del [archivo comunitario](https://github.com/catdevnull/sepa-precios-metadata), que guarda los mismos CSV comprimidos de otra forma. Se rearmaron con la estructura del portal (un zip por comercio adentro del zip del día), así que **el contenido es el original y el envoltorio no**.
+
+- **Antes de usarlos** se comparó el 9 de diciembre, que se había bajado del portal: los 48 CSV coinciden en tamaño y CRC.
+- **Después de rearmarlos** se leyó entero cada CSV de cada zip y se comparó con el del archivo comunitario.
+
 ## La tabla de control
 
 | Columna | Qué dice |
