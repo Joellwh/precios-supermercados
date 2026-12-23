@@ -113,7 +113,7 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - [x] Publicación en MotherDuck como vigencias, con los días en orden (D-016).
 - [ ] Token de MotherDuck como secreto de GitHub, nunca en el código.
 - [x] Días 10 al 14 de diciembre, recuperados del archivo comunitario ([detalle](ingesta.md#los-días-10-al-14-de-diciembre)).
-- [ ] Primera publicación, desde el 2026-12-02.
+- [x] Primera publicación: los días 2 al 21 de diciembre ([contraste](ingesta.md#la-publicación-en-motherduck)).
 - [ ] Ejecución programada diaria de la carga. El workflow está escrito; falta verlo correr.
 
 📦 `docs/ingesta.md` y la historia propia cargada desde el 2026-12-02

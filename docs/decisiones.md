@@ -55,7 +55,7 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 
 **Por qué:** la capa gratuita de BigQuery exige una cuenta de facturación con tarjeta. Ningún control corta el almacenamiento, y en un proyecto personal un cobro en dólares es un riesgo que no vale la pena. Además:
 - DuckDB es gratis y no tiene límites. Lee zips, CSV y Parquet directo, y el disco local alcanza para años de historia cruda.
-- El [plan Lite de MotherDuck](https://motherduck.com/product/pricing/) no pide tarjeta e incluye 10 GB guardados y 10 horas de cómputo por mes. Sin tarjeta, no hay forma de cobrar.
+- El [plan Lite de MotherDuck](https://motherduck.com/product/pricing/) no pide tarjeta e incluye 10 GB guardados y 10 horas de cómputo por mes, con un tope de [20 minutos de CPU por día](https://motherduck.com/docs/about-motherduck/billing/managing-billing/). Sin tarjeta, no hay forma de cobrar.
 - Looker Studio se conecta a MotherDuck con su conector de PostgreSQL, que es gratis ([documentación](https://motherduck.com/docs/integrations/bi-tools/looker/data-studio/)).
 - dbt funciona igual (`dbt-duckdb`): modelos, tests, incrementales y snapshots. Lo aprendido se lleva a cualquier otro motor.
 
@@ -251,7 +251,7 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 **Por qué:**
 - K15 y K16 necesitan las promociones de cada día, y el día completo no entra en la nube (D-008). Guardarlas en la misma fila evita una segunda tabla.
 - GitHub Actions empieza cada día con una máquina vacía. Lo único que sobrevive es lo publicado, así que la comparación tiene que salir de ahí.
-- La comparación se hace en la máquina que publica, para gastar poco de las 10 horas mensuales de MotherDuck.
+- La comparación se hace en la máquina que publica, para gastar poco del cómputo gratuito de MotherDuck.
 
 **Costo:** con la promoción se abren más filas: en una muestra de 1 de cada 10 EAN, los cambios pasan de 167.000 a 297.000 en una semana. Los 8 días ocupan 183 MB en un archivo de DuckDB. La lógica de las vigencias queda en Python, con sus propios tests, y no en dbt.
 
