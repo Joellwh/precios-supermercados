@@ -110,8 +110,11 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - [x] Tabla de control de cargas: fecha, filas, duración, resultado y error. Las filas por comercio están en `crudo.archivos`.
 - [x] IPC con una carga propia, más chica.
 - [x] Dólar desde un archivo bajado a mano, una vez por mes ([D-015](decisiones.md)).
+- [x] Publicación en MotherDuck como vigencias, con los días en orden (D-016).
 - [ ] Token de MotherDuck como secreto de GitHub, nunca en el código.
-- [ ] Ejecución programada diaria de la carga. La descarga ya corre sola en GitHub Actions.
+- [x] Días 10 al 14 de diciembre, recuperados del archivo comunitario ([detalle](ingesta.md#los-días-10-al-14-de-diciembre)).
+- [ ] Primera publicación, desde el 2026-12-02.
+- [ ] Ejecución programada diaria de la carga. El workflow está escrito; falta verlo correr.
 
 📦 `docs/ingesta.md` y la historia propia cargada desde el 2026-12-02
 

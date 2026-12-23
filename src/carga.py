@@ -128,14 +128,13 @@ def cargar_dia(
     return error
 
 
-def main(argumentos: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Carga los días de SEPA que faltan.")
-    parser.add_argument("fechas", nargs="*", type=date.fromisoformat, help="volver a cargar estas")
-    parser.add_argument("--datos", type=Path, default=Path("data"))
-    parser.add_argument("--maximo", type=int, help="cargar como mucho esta cantidad")
-    args = parser.parse_args(argumentos)
+def dias_cargados(con: duckdb.DuckDBPyConnection) -> set[date]:
+    filas = con.execute("SELECT fecha FROM crudo.cargas WHERE resultado = 'ok'").fetchall()
+    return {fecha for (fecha,) in filas}
 
-    raw, crudo = args.datos / "raw", args.datos / "crudo"
+
+def fuente_de_zips(raw: Path) -> tuple[set[date], Callable[[date], Path]]:
+    """Qué días hay, entre la PC y las releases, y la función que consigue el zip de uno."""
     raw.mkdir(parents=True, exist_ok=True)
     try:
         en_releases = zips_en_releases(json.loads(leer(URL_RELEASES)))
@@ -153,12 +152,20 @@ def main(argumentos: list[str] | None = None) -> int:
             raise ValueError("no está en las releases ni en la PC")
         return bajar_y_controlar(en_releases[fecha], fecha, raw)
 
+    return zips_locales(raw) | set(en_releases), obtener
+
+
+def main(argumentos: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Carga los días de SEPA que faltan.")
+    parser.add_argument("fechas", nargs="*", type=date.fromisoformat, help="volver a cargar estas")
+    parser.add_argument("--datos", type=Path, default=Path("data"))
+    parser.add_argument("--maximo", type=int, help="cargar como mucho esta cantidad")
+    args = parser.parse_args(argumentos)
+
+    crudo = args.datos / "crudo"
+    disponibles, obtener = fuente_de_zips(args.datos / "raw")
     con = abrir_base(args.datos)
-    cargadas = {
-        f
-        for (f,) in con.execute("SELECT fecha FROM crudo.cargas WHERE resultado = 'ok'").fetchall()
-    }
-    pendientes = args.fechas or sorted((zips_locales(raw) | set(en_releases)) - cargadas)
+    pendientes = args.fechas or sorted(disponibles - dias_cargados(con))
     errores = 0
     for fecha in pendientes[: args.maximo]:
         error = cargar_dia(con, fecha, obtener, crudo)

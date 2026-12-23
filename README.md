@@ -2,7 +2,7 @@
 
 Medir la inflación argentina por cuenta propia, con los precios que las cadenas de supermercados informan todos los días al programa Precios Claros (base SEPA), y compararla con el IPC del INDEC.
 
-**Estado:** Fase 2 terminada: los datos están revisados y los umbrales, fijados. Sigue la carga incremental (Fase 3). Los archivos diarios de SEPA se guardan solos en las [releases](https://github.com/Joellwh/precios-supermercados/releases) desde diciembre de 2026. El plan completo está en el [roadmap](docs/roadmap.md).
+**Estado:** Fase 3 en curso: la carga incremental de precios, IPC y dólar está escrita, y falta la primera publicación en MotherDuck. Los archivos diarios de SEPA se guardan solos en las [releases](https://github.com/Joellwh/precios-supermercados/releases) desde diciembre de 2026. El plan completo está en el [roadmap](docs/roadmap.md).
 
 ## Qué quiere responder
 
@@ -28,6 +28,7 @@ python -m src.sepa   # qué días hay publicados ahora en el portal
 python -m src.carga --maximo 1   # baja y carga un día de precios (unos 330 MB)
 python -m src.ipc   # baja y carga el IPC del INDEC
 python -m src.dolar data/dolar.json   # carga el dólar, bajado a mano (docs/ingesta.md)
+python -m src.publicacion   # publica en MotherDuck lo que falte (necesita el token)
 ```
 
 Para probar dbt contra DuckDB local (crea `data/precios.duckdb`):

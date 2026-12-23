@@ -241,3 +241,20 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 **Descartadas:**
 - *Cambiar el nombre con el que se presenta el programa:* funciona, pero es esquivar un bloqueo que puso el sitio.
 - *Sacar el dólar del alcance:* se pierde la pregunta E4, si los aumentos acompañan al dólar.
+
+## D-016 · Las vigencias incluyen la promoción y se arman en Python
+
+**Fecha:** 2026-12-22 · **Fase:** 3
+
+**Decisión:** `src/publicacion.py` compara cada día con las vigencias que ya están en MotherDuck y sube solo lo que cambió. Una vigencia se corta cuando cambia el precio de lista **o** el de promoción. dbt parte de esa tabla.
+
+**Por qué:**
+- K15 y K16 necesitan las promociones de cada día, y el día completo no entra en la nube (D-008). Guardarlas en la misma fila evita una segunda tabla.
+- GitHub Actions empieza cada día con una máquina vacía. Lo único que sobrevive es lo publicado, así que la comparación tiene que salir de ahí.
+- La comparación se hace en la máquina que publica, para gastar poco de las 10 horas mensuales de MotherDuck.
+
+**Costo:** con la promoción se abren más filas: en una muestra de 1 de cada 10 EAN, los cambios pasan de 167.000 a 297.000 en una semana. Los 8 días ocupan 183 MB en un archivo de DuckDB. La lógica de las vigencias queda en Python, con sus propios tests, y no en dbt.
+
+**Descartadas:**
+- *Un snapshot de dbt:* necesita el día completo cargado en la nube, y cerraría una vigencia por cada ausencia corta.
+- *Actualizar la última fecha de cada precio todos los días:* reescribe 14 millones de filas para no decir nada nuevo.

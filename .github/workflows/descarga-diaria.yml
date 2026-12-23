@@ -1,6 +1,7 @@
 # Baja los zips de SEPA que falten y los guarda en una release por mes
 # (sepa-AAAA-MM), uno por día. El portal guarda solo 7 días: si una ejecución
 # falla, la del día siguiente recupera lo que quedó pendiente (D-010).
+# Después publica en MotherDuck los días nuevos y el IPC (D-016).
 name: descarga diaria
 
 on:
@@ -59,4 +60,38 @@ jobs:
         if: steps.bajar.outcome == 'failure'
         run: |
           echo "Algún zip no se pudo bajar: se reintenta en la próxima ejecución."
+          exit 1
+
+  publicar:
+    needs: descargar
+    if: ${{ !cancelled() }} # si faltó algún zip, igual se publican los que están
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias fijadas
+        run: pip install -r requirements.txt
+
+      - name: Bajar el IPC
+        id: ipc
+        continue-on-error: true # los precios se publican igual
+        run: python -m src.ipc
+
+      - name: Publicar en MotherDuck los días que faltan
+        env:
+          MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
+        run: python -m src.publicacion
+
+      - name: Avisar si el IPC no se pudo bajar
+        if: steps.ipc.outcome == 'failure'
+        run: |
+          echo "El IPC no se pudo bajar: se reintenta en la próxima ejecución."
           exit 1
