@@ -1,14 +1,27 @@
-# Sin secretos en el repo. `dev` es un archivo DuckDB local (en data/, que git
-# ignora). `motherduck` es la base en la nube: DuckDB toma el token de la
-# variable de entorno MOTHERDUCK_TOKEN.
+# Sin secretos en el repo. Los dos destinos calculan en data/modelo.duckdb, que
+# git ignora, y leen y publican en `nube`:
+# - `dev`: el archivo data/nube.duckdb, una copia para desarrollar.
+# - `motherduck`: la base en la nube. DuckDB toma el token de la variable de
+#   entorno MOTHERDUCK_TOKEN.
+# DATOS es la carpeta de los datos, si no es la data/ del repo.
 precios_supermercados:
   target: dev
   outputs:
     dev:
       type: duckdb
-      path: ../data/precios.duckdb
-      threads: 4
+      path: "{{ env_var('DATOS', '../data') }}/modelo.duckdb"
+      threads: 2
+      settings: &memoria
+        memory_limit: 1200MB
+        preserve_insertion_order: false
+      attach:
+        - path: "{{ env_var('DATOS', '../data') }}/nube.duckdb"
+          alias: nube
     motherduck:
       type: duckdb
-      path: md:precios_supermercados
-      threads: 4
+      path: "{{ env_var('DATOS', '../data') }}/modelo.duckdb"
+      threads: 2
+      settings: *memoria
+      attach:
+        - path: "md:precios_supermercados"
+          alias: nube

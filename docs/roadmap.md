@@ -111,10 +111,10 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - [x] IPC con una carga propia, más chica.
 - [x] Dólar desde un archivo bajado a mano, una vez por mes ([D-015](decisiones.md)).
 - [x] Publicación en MotherDuck como vigencias, con los días en orden (D-016).
-- [ ] Token de MotherDuck como secreto de GitHub, nunca en el código.
+- [x] Token de MotherDuck como secreto de GitHub, nunca en el código.
 - [x] Días 10 al 14 de diciembre, recuperados del archivo comunitario ([detalle](ingesta.md#los-días-10-al-14-de-diciembre)).
 - [x] Primera publicación: los días 2 al 21 de diciembre ([contraste](ingesta.md#la-publicación-en-motherduck)).
-- [ ] Ejecución programada diaria de la carga. El workflow está escrito; falta verlo correr.
+- [ ] Ejecución programada diaria de la carga. Publicó el 22 de diciembre lanzada a mano; falta verla completa por horario.
 
 📦 `docs/ingesta.md` y la historia propia cargada desde el 2026-12-02
 
@@ -129,8 +129,9 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 
 *Cubre: modelos por capas, incrementales, snapshots y documentación.*
 
-- [ ] Reevaluar dbt 2 antes de escribir modelos (D-002).
-- [ ] Capas `staging` → `intermediate` → `marts`, con fuentes declaradas y control de frescura.
+- [x] Reevaluar dbt 2 antes de escribir modelos: sigue la 1.12 (D-017).
+- [x] Capas `staging` → `intermediate` → `marts`, con fuentes declaradas y control de frescura.
+- [x] Primeros marts: cadenas y cobertura diaria (K17).
 - [ ] Modelos incrementales para los precios (estrategia `delete+insert` por fecha).
 - [ ] Snapshot SCD tipo 2 de productos y sucursales (cambios de descripción, de dirección, sucursales que cierran).
 - [ ] Dimensiones de producto (con su división COICOP), sucursal (con su región INDEC), cadena y fecha; hecho de precios diarios o de intervalos de vigencia.

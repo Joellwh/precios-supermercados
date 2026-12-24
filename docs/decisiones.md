@@ -25,7 +25,7 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 
 ## D-002 · dbt 1.12 hasta empezar a modelar
 
-**Fecha:** 2026-12-09 · **Fase:** 0
+**Fecha:** 2026-12-09 · **Fase:** 0 · **Estado:** reevaluada en D-017: sigue la 1.12
 
 **Decisión:** usar dbt Core 1.12 con el adaptador `dbt-bigquery`, y volver a evaluar dbt 2 al comienzo de la Fase 4.
 
@@ -258,3 +258,19 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 **Descartadas:**
 - *Un snapshot de dbt:* necesita el día completo cargado en la nube, y cerraría una vigencia por cada ausencia corta.
 - *Actualizar la última fecha de cada precio todos los días:* reescribe 14 millones de filas para no decir nada nuevo.
+
+---
+
+## D-017 · dbt 1.12 calcula en la máquina y publica solo los marts
+
+**Fecha:** 2026-12-24 · **Fase:** 4
+
+**Decisión:** seguir con dbt Core 1.12. Lee las vigencias de MotherDuck, calcula en un archivo local y escribe en la nube solo las tablas finales, en el esquema `marts`.
+
+**Por qué no dbt 2:** se probó la 2.0.20 en un entorno aparte. Modelos, tests y la conexión a MotherDuck andan, pero su driver trae DuckDB 1.5.4 y no puede abrir los archivos que crea el resto del proyecto con la 2.0.1. Además, ese driver se baja de internet en la primera ejecución: la primera vez llegó dañado. La 1.12 [sigue con soporte completo](https://docs.getdbt.com/docs/dbt-versions/dbt-upgrade/upgrading-to-v2).
+
+**Por qué no calcular en MotherDuck:** el plan gratuito da 20 minutos de CPU por día para toda la cuenta, y ahí también tienen que entrar la publicación y el tablero. Desde la PC, el paso más pesado hasta ahora (24 millones de vigencias) tarda 7 segundos sobre una copia local.
+
+**Costo:** cada ejecución baja todas las vigencias; desde la PC, unos 3 minutos. Va a crecer con la historia.
+
+**Cuándo revisarlo:** cuando el driver de dbt 2 use la misma versión de DuckDB que el proyecto, o si bajar las vigencias deja de ser razonable.

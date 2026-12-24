@@ -1,0 +1,31 @@
+version: 2
+
+models:
+  - name: int_vigencias
+    description: >
+      Vigencias con fecha de fin. El precio vale los días en que el comercio informó,
+      entre `desde` y `hasta`, menos los de `sin_dato`.
+    columns:
+      - name: precio_lista
+        data_tests: [not_null]
+
+unit_tests:
+  - name: una_vigencia_abierta_vale_hasta_el_ultimo_informe_de_su_comercio
+    model: int_vigencias
+    given:
+      - input: ref('stg_archivos')
+        rows:
+          - {fecha: 2026-12-02, id_comercio: 12, informo: true}
+          - {fecha: 2026-12-03, id_comercio: 12, informo: false}
+          - {fecha: 2026-12-02, id_comercio: 15, informo: true}
+          - {fecha: 2026-12-03, id_comercio: 15, informo: true}
+      - input: ref('stg_vigencias')
+        rows:
+          - {id_comercio: 12, ean: 1, desde: 2026-12-02, hasta: null}
+          - {id_comercio: 15, ean: 1, desde: 2026-12-02, hasta: 2026-12-02}
+          - {id_comercio: 15, ean: 1, desde: 2026-12-03, hasta: null}
+    expect:
+      rows:
+        - {id_comercio: 12, desde: 2026-12-02, hasta: 2026-12-02, esta_abierta: true}
+        - {id_comercio: 15, desde: 2026-12-02, hasta: 2026-12-02, esta_abierta: false}
+        - {id_comercio: 15, desde: 2026-12-03, hasta: 2026-12-03, esta_abierta: true}
