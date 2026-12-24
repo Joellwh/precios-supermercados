@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: stg_vigencias
+    description: Vigencias tal como se publican, con los códigos internos marcados.
+  - name: stg_archivos
+    description: Un archivo por comercio y día.
+    data_tests:
+      - unique:
+          name: stg_archivos_una_fila_por_comercio_y_dia
+          arguments:
+            column_name: "id_comercio || '-' || fecha"
+    columns:
+      - name: informo
+        description: Verdadero si sus precios se usaron. Falso si no es un supermercado o el archivo está congelado (D-011).
+        data_tests: [not_null]
+  - name: stg_productos
+    description: Última descripción de cada producto en cada comercio.
+    data_tests:
+      - unique:
+          name: stg_productos_una_fila_por_comercio_y_ean
+          arguments:
+            column_name: "id_comercio || '-' || ean"
+  - name: stg_sucursales
+    description: Última descripción de cada sucursal. La provincia es la que informa la cadena, que puede estar mal (D-009).
+    data_tests:
+      - unique:
+          name: stg_sucursales_una_fila_por_sucursal
+          arguments:
+            column_name: "id_comercio || '-' || id_bandera || '-' || id_sucursal"
+  - name: stg_ipc
+    description: Índice de precios del INDEC, base diciembre de 2016.
+    data_tests:
+      - unique:
+          name: stg_ipc_una_fila_por_categoria_region_y_mes
+          arguments:
+            column_name: "codigo_ipc || '-' || region || '-' || mes"
+    columns:
+      - name: region
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [GBA, Pampeana, Noreste, Noroeste, Cuyo, Patagonia]

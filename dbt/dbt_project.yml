@@ -1,3 +1,22 @@
 name: precios_supermercados
 version: "0.1.0"
 profile: precios_supermercados
+
+# Todo se calcula en la base local de quien corre dbt. Solo los marts se
+# escriben en `nube`: MotherDuck, o un archivo local para desarrollar (D-017).
+models:
+  precios_supermercados:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: table
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +database: nube
+      +schema: marts
+
+seeds:
+  precios_supermercados:
+    +schema: catalogos

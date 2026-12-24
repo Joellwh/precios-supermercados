@@ -2,7 +2,7 @@
 
 Medir la inflación argentina por cuenta propia, con los precios que las cadenas de supermercados informan todos los días al programa Precios Claros (base SEPA), y compararla con el IPC del INDEC.
 
-**Estado:** Fase 3 en curso: los precios del 2 al 21 de diciembre y el IPC ya están en MotherDuck, y falta que la publicación diaria corra sola. Los archivos diarios de SEPA se guardan solos en las [releases](https://github.com/Joellwh/precios-supermercados/releases) desde diciembre de 2026. El plan completo está en el [roadmap](docs/roadmap.md).
+**Estado:** Fase 4 en curso: los precios desde el 2 de diciembre y el IPC están en MotherDuck, y se están escribiendo los [modelos de dbt](docs/03_modelo.md). Los archivos diarios de SEPA se guardan solos en las [releases](https://github.com/Joellwh/precios-supermercados/releases) desde diciembre de 2026. El plan completo está en el [roadmap](docs/roadmap.md).
 
 ## Qué quiere responder
 
@@ -31,18 +31,19 @@ python -m src.dolar data/dolar.json   # carga el dólar, bajado a mano (docs/ing
 python -m src.publicacion   # publica en MotherDuck lo que falte (necesita el token)
 ```
 
-Para probar dbt contra DuckDB local (crea `data/precios.duckdb`):
+Para correr los modelos y sus tests contra una copia local ([detalle](docs/03_modelo.md)):
 
 ```powershell
+python -m src.publicacion --destino data/nube.duckdb
 cd dbt
-dbt debug --profiles-dir .
+dbt build --profiles-dir .
 ```
 
 Contra MotherDuck, con un token de la cuenta (nunca en el código):
 
 ```powershell
 $env:MOTHERDUCK_TOKEN = "el-token"
-dbt debug --profiles-dir . --target motherduck
+dbt build --profiles-dir . --target motherduck
 ```
 
 ## Documentos
@@ -51,5 +52,6 @@ dbt debug --profiles-dir . --target motherduck
 - [Requerimientos](docs/01_requerimientos.md) y [diccionario de KPIs](docs/kpi_diccionario.md)
 - [Calidad de datos](docs/02_calidad_datos.md) y [notebook de perfilado](notebooks/02_perfilado.ipynb)
 - [Ingesta](docs/ingesta.md)
+- [Modelo de datos](docs/03_modelo.md)
 - [Decisiones](docs/decisiones.md)
 - [Riesgos](docs/riesgos.md)

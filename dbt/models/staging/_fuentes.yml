@@ -1,0 +1,29 @@
+version: 2
+
+sources:
+  - name: crudo
+    description: Lo que publica src/publicacion.py (docs/ingesta.md).
+    database: nube
+    schema: crudo
+    tables:
+      - name: vigencias
+        description: Una fila por período en que no cambió el precio de un producto en una sucursal.
+      - name: archivos
+        description: Los archivos de cada día, por bandera.
+      - name: catalogo_productos
+        description: Última descripción de cada producto en cada comercio.
+      - name: catalogo_sucursales
+        description: Última descripción de cada sucursal.
+      - name: ipc
+        description: Índices del INDEC por categoría y región.
+      - name: publicaciones
+        description: Una fila por día publicado.
+        config:
+          # El portal guarda 7 días: a los 3 sin publicar hay que mirar qué pasa.
+          loaded_at_field: inicio
+          freshness:
+            warn_after: {count: 2, period: day}
+            error_after: {count: 3, period: day}
+        columns:
+          - name: fecha
+            data_tests: [unique, not_null]

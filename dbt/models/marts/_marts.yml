@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: dim_cadenas
+    description: Las banderas de los supermercados, con un nombre legible. La cadena es la bandera (R2); tres banderas de Changomás se llaman igual.
+    data_tests:
+      - unique:
+          name: dim_cadenas_una_fila_por_bandera
+          arguments:
+            column_name: "id_comercio || '-' || id_bandera"
+    columns:
+      - name: cadena
+        description: Nombre de la bandera.
+        data_tests: [not_null]
+      - name: empresa
+        description: Dueña de la bandera.
+        data_tests: [not_null]
+  - name: fct_cobertura_diaria
+    description: K17. Una fila por comercio y día publicado, haya informado o no.
+    data_tests:
+      - unique:
+          name: fct_cobertura_diaria_una_fila_por_comercio_y_dia
+          arguments:
+            column_name: "id_comercio || '-' || fecha"
+    columns:
+      - name: estado
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [informó, sin archivo, archivo sin precios actuales]
+
+unit_tests:
+  - name: la_cobertura_distingue_por_que_falta_un_comercio
+    model: fct_cobertura_diaria
+    given:
+      - input: ref('dim_cadenas')
+        rows:
+          - {id_comercio: 9, id_bandera: 1, empresa: Cencosud}
+          - {id_comercio: 9, id_bandera: 2, empresa: Cencosud}
+          - {id_comercio: 12, id_bandera: 1, empresa: Coto}
+          - {id_comercio: 47, id_bandera: 1, empresa: Unicoop}
+      - input: ref('stg_archivos')
+        rows:
+          - {fecha: 2026-12-20, id_comercio: 9, informo: true}
+          - {fecha: 2026-12-20, id_comercio: 47, informo: false}
+    expect:
+      rows:
+        - {fecha: 2026-12-20, id_comercio: 9, informo: true, estado: informó}
+        - {fecha: 2026-12-20, id_comercio: 12, informo: false, estado: sin archivo}
+        - {fecha: 2026-12-20, id_comercio: 47, informo: false, estado: archivo sin precios actuales}
