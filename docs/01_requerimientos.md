@@ -57,7 +57,7 @@ El INDEC publica la inflación una vez por mes, a mediados del mes siguiente. Lo
 | R2 | **Qué es una cadena** | La bandera, no la empresa: Jumbo, Disco y Vea son de Cencosud pero se muestran por separado. |
 | R3 | **Qué producto es comparable** | El que tiene EAN y venden al menos 5 comercios con precios actuales: 5.553 productos, que cubren el 44% de las filas. Los códigos que empiezan con 2 son internos de cada cadena y no cuentan como EAN. ([D-007](decisiones.md#d-007--canasta-y-categorías-con-reglas-sobre-la-descripción)) |
 | R4 | **Qué precio se usa** | El de lista. Las promociones se miden aparte. ([D-006](decisiones.md#d-006--precio-de-lista-para-el-índice)) |
-| R5 | **Región** | La que dan las coordenadas de la sucursal, no la provincia que declara. ([D-009](decisiones.md#d-009--región-según-las-coordenadas-de-la-sucursal)) |
+| R5 | **Región** | La que dan las coordenadas de la sucursal, no la provincia que declara. Las tiendas web quedan "Sin ubicar". ([D-009](decisiones.md#d-009--región-según-las-coordenadas-de-la-sucursal)) |
 | R6 | **Fecha** | La de la carpeta de adentro del zip, no la de la descarga. |
 | R7 | **Dato que falta** | Si un comercio no informó, o su archivo tiene más de 7 días, ese día queda sin dato: no se inventa un precio ni se da de baja nada. Un producto se da por discontinuado recién cuando falta 7 días seguidos. ([D-012](decisiones.md#d-012--un-precio-se-cierra-recién-a-los-7-días-de-ausencia)) |
 | R8 | **Mes completo** | Un mes se publica si tiene al menos 20 días con datos. Un comercio entra en ese mes si informó al menos 15. ([D-013](decisiones.md#d-013--umbrales-fijados-antes-de-ver-el-índice)) |

@@ -132,6 +132,7 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - [x] Reevaluar dbt 2 antes de escribir modelos: sigue la 1.12 (D-017).
 - [x] Capas `staging` → `intermediate` → `marts`, con fuentes declaradas y control de frescura.
 - [x] Primeros marts: cadenas y cobertura diaria (K17).
+- [x] Dimensión de sucursales, con su región del INDEC.
 - [ ] Modelos incrementales para los precios (estrategia `delete+insert` por fecha).
 - [ ] Snapshot SCD tipo 2 de productos y sucursales (cambios de descripción, de dirección, sucursales que cierran).
 - [ ] Dimensiones de producto (con su división COICOP), sucursal (con su región INDEC), cadena y fecha; hecho de precios diarios o de intervalos de vigencia.

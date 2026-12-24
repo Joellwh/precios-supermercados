@@ -28,6 +28,16 @@ models:
           name: stg_sucursales_una_fila_por_sucursal
           arguments:
             column_name: "id_comercio || '-' || id_bandera || '-' || id_sucursal"
+    columns:
+      - name: es_web
+        description: Tienda online. Día no la marca en el tipo, solo en el nombre.
+  - name: stg_ubicaciones
+    description: Provincia y partido de cada par de coordenadas.
+    data_tests:
+      - unique:
+          name: stg_ubicaciones_una_fila_por_coordenadas
+          arguments:
+            column_name: "latitud || '/' || longitud"
   - name: stg_ipc
     description: Índice de precios del INDEC, base diciembre de 2016.
     data_tests:

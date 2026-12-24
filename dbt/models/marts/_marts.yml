@@ -15,6 +15,20 @@ models:
       - name: empresa
         description: Dueña de la bandera.
         data_tests: [not_null]
+  - name: dim_sucursales
+    description: Las sucursales que informaron algún precio, con su región del IPC según las coordenadas (D-009).
+    data_tests:
+      - unique:
+          name: dim_sucursales_una_fila_por_sucursal
+          arguments:
+            column_name: "id_comercio || '-' || id_bandera || '-' || id_sucursal"
+    columns:
+      - name: region
+        description: Sin ubicar si es una tienda web o no figura en el listado de sucursales (Q06).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [GBA, Pampeana, Noreste, Noroeste, Cuyo, Patagonia, Sin ubicar]
   - name: fct_cobertura_diaria
     description: K17. Una fila por comercio y día publicado, haya informado o no.
     data_tests:
@@ -30,6 +44,42 @@ models:
                 values: [informó, sin archivo, archivo sin precios actuales]
 
 unit_tests:
+  - name: la_region_sale_de_las_coordenadas
+    model: dim_sucursales
+    given:
+      - input: ref('int_vigencias')
+        rows:
+          - {id_comercio: 5, id_bandera: 1, id_sucursal: 1}
+          - {id_comercio: 5, id_bandera: 1, id_sucursal: 1}
+          - {id_comercio: 5, id_bandera: 1, id_sucursal: 2}
+          - {id_comercio: 5, id_bandera: 1, id_sucursal: 3}
+          - {id_comercio: 5, id_bandera: 1, id_sucursal: 4}
+          - {id_comercio: 5, id_bandera: 1, id_sucursal: 5}
+      - input: ref('stg_sucursales')
+        rows:
+          - {id_comercio: 5, id_bandera: 1, id_sucursal: 1, latitud: -34.7, longitud: -58.2, es_web: false}
+          - {id_comercio: 5, id_bandera: 1, id_sucursal: 2, latitud: -38.0, longitud: -57.5, es_web: false}
+          - {id_comercio: 5, id_bandera: 1, id_sucursal: 3, latitud: -34.6, longitud: -58.4, es_web: false}
+          - {id_comercio: 5, id_bandera: 1, id_sucursal: 4, latitud: -34.6, longitud: -58.4, es_web: true}
+      - input: ref('stg_ubicaciones')
+        rows:
+          - {latitud: -34.7, longitud: -58.2, id_provincia: "06", id_partido: "06658"}
+          - {latitud: -38.0, longitud: -57.5, id_provincia: "06", id_partido: "06357"}
+          - {latitud: -34.6, longitud: -58.4, id_provincia: "02", id_partido: "02007"}
+      - input: ref('regiones')
+        rows:
+          - {id_provincia: "02", region: GBA}
+          - {id_provincia: "06", region: Pampeana}
+      - input: ref('partidos_gba')
+        rows:
+          - {id_partido: "06658"}
+    expect:
+      rows:
+        - {id_sucursal: 1, region: GBA}
+        - {id_sucursal: 2, region: Pampeana}
+        - {id_sucursal: 3, region: GBA}
+        - {id_sucursal: 4, region: Sin ubicar}
+        - {id_sucursal: 5, region: Sin ubicar}
   - name: la_cobertura_distingue_por_que_falta_un_comercio
     model: fct_cobertura_diaria
     given:

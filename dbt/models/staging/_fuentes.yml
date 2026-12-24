@@ -14,6 +14,8 @@ sources:
         description: Última descripción de cada producto en cada comercio.
       - name: catalogo_sucursales
         description: Última descripción de cada sucursal.
+      - name: ubicaciones
+        description: Provincia y partido de cada par de coordenadas, según Georef (src/ubicaciones.py).
       - name: ipc
         description: Índices del INDEC por categoría y región.
       - name: publicaciones
