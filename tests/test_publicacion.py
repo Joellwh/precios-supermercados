@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
 import duckdb
 import pytest
@@ -203,22 +203,48 @@ def test_copiar_series_reemplaza_y_rechaza_una_mas_corta(nube, tmp_path):
     assert nube.execute("SELECT count(*) FROM crudo.dolar").fetchone() == (3,)
 
 
-def test_main_carga_y_publica_solo_los_dias_que_faltan(tmp_path, monkeypatch, capsys, crear_zip):
+@pytest.fixture
+def correr_main(tmp_path, monkeypatch, crear_zip):
+    """Función que corre `main` con los días dados (del 2 en adelante) como disponibles."""
     raw = tmp_path / "raw"
     raw.mkdir()
-    fila = "5|1|9|7790001000019|1|Yerba|1|KG|Marca|100|100|1|KG||||"
-    fechas = [date(2026, 12, 2), date(2026, 12, 3)]
-    for fecha in fechas:
-        crear_zip(raw / f"sepa_{fecha}.zip", [fila])
-    monkeypatch.setattr(
-        publicacion, "fuente_de_zips", lambda _: (set(fechas), lambda f: raw / f"sepa_{f}.zip")
-    )
-    argumentos = ["--datos", str(tmp_path), "--destino", str(tmp_path / "nube.duckdb")]
-    assert main(argumentos) == 0
+
+    def correr(numeros, *opciones):
+        fechas = {dia(numero) for numero in numeros}
+        for fecha in fechas:
+            crear_zip(
+                raw / f"sepa_{fecha}.zip",
+                ["5|1|9|7790001000019|1|Yerba|1|KG|Marca|100|100|1|KG||||"],
+            )
+        monkeypatch.setattr(
+            publicacion, "fuente_de_zips", lambda _: (fechas, lambda f: raw / f"sepa_{f}.zip")
+        )
+        destino = tmp_path / "nube.duckdb"
+        codigo = main(["--datos", str(tmp_path), "--destino", str(destino), *opciones])
+        with duckdb.connect(destino) as con:
+            filas = con.execute("SELECT fecha FROM crudo.publicaciones ORDER BY 1").fetchall()
+        return codigo, [(fecha - INICIO).days for (fecha,) in filas]
+
+    return correr
+
+
+def test_main_carga_y_publica_solo_los_dias_que_faltan(correr_main, capsys):
+    assert correr_main([0, 1]) == (0, [0, 1])
     assert "2026-12-02: 1 nuevas" in capsys.readouterr().out
-    assert main(argumentos) == 0
+    assert correr_main([0, 1]) == (0, [0, 1])
     assert "nuevas" not in capsys.readouterr().out
-    with duckdb.connect(tmp_path / "nube.duckdb") as con:
-        assert con.execute("SELECT fecha, precios FROM crudo.publicaciones").fetchall() == [
-            (fecha, 1) for fecha in fechas
-        ]
+
+
+def test_main_se_frena_en_el_primer_dia_que_falta_y_sigue_cuando_aparece(correr_main, capsys):
+    assert correr_main([0, 1, 3]) == (1, [0, 1])
+    assert "falta el 2026-12-04" in capsys.readouterr().out
+    assert correr_main([0, 1, 2, 3]) == (0, [0, 1, 2, 3])
+
+
+def test_main_saltea_solo_los_dias_pedidos(correr_main, capsys):
+    assert correr_main([0, 2, 4], "--saltear", "2026-12-03") == (1, [0, 2])
+    assert "falta el 2026-12-05" in capsys.readouterr().out
+
+
+def test_main_no_saltea_un_dia_que_esta_disponible(correr_main):
+    assert correr_main([0, 1, 2], "--saltear", "2026-12-03") == (0, [0, 1, 2])

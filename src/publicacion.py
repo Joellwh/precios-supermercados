@@ -1,11 +1,13 @@
 """Publica en MotherDuck lo que usan los modelos de dbt.
 
-    python -m src.publicacion [--datos carpeta] [--destino base]
+    python -m src.publicacion [--datos carpeta] [--destino base] [--saltear fecha ...]
 
 Un día crudo no entra en el plan gratuito, así que se publican *vigencias*: una
 fila por cada período en que el precio de un producto no cambió en una sucursal
 (D-008). Los días se publican en orden, y cada uno en una sola transacción: si
-algo falla, la nube queda como estaba. Un día ya publicado no se repite.
+algo falla, la nube queda como estaba. Un día ya publicado no se repite. Si falta
+uno en el medio, se frena ahí: después ya no se podría agregar. `--saltear` sigue
+sin ese día, cuando se sabe que no se va a recuperar.
 
 En el esquema `crudo` del destino quedan:
 - `vigencias`: `hasta` vacío quiere decir que el precio estaba en el último
@@ -23,7 +25,7 @@ import argparse
 import os
 import sys
 import time
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import duckdb
@@ -256,6 +258,13 @@ def main(argumentos: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Publica en MotherDuck los días que faltan.")
     parser.add_argument("--datos", type=Path, default=Path("data"))
     parser.add_argument("--destino", default=DESTINO)
+    parser.add_argument(
+        "--saltear",
+        nargs="+",
+        default=[],
+        type=date.fromisoformat,
+        help="días que faltan y no se van a recuperar",
+    )
     args = parser.parse_args(argumentos)
     crudo = args.datos / "crudo"
     crudo.mkdir(parents=True, exist_ok=True)
@@ -265,17 +274,28 @@ def main(argumentos: list[str] | None = None) -> int:
         disponibles, obtener = fuente_de_zips(args.datos / "raw")
         base = abrir_base(args.datos)
         cargados = dias_cargados(base)
-        for fecha in sorted(disponibles | cargados):
-            if ultimo and fecha <= ultimo:
-                continue
+        esperado = ultimo + timedelta(days=1) if ultimo else PRIMER_DIA
+        faltante = None
+        for fecha in sorted(f for f in disponibles | cargados if f >= esperado):
+            while esperado < fecha and esperado in args.saltear:
+                esperado += timedelta(days=1)
+            if esperado < fecha:
+                faltante = esperado
+                break
             if fecha not in cargados and (error := cargar_dia(base, fecha, obtener, crudo)):
                 raise ValueError(f"no se pudo cargar el {fecha}: {error}")
             nuevas, reabiertas, cerradas = publicar_dia(con, crudo, fecha)
             print(f"{fecha}: {nuevas} nuevas, {reabiertas} reabiertas, {cerradas} cerradas")
+            esperado = fecha + timedelta(days=1)
         base.close()
         for tabla in copiar_series(con, args.datos / "precios.duckdb"):
             print(f"{tabla}: copiado")
         con.close()
+        if faltante:
+            raise ValueError(
+                f"falta el {faltante} y hay días posteriores: no se publicaron, porque después "
+                f"ese día no se podría agregar. Si no se va a recuperar: --saltear {faltante}"
+            )
     except (OSError, ValueError, duckdb.Error) as causa:
         print(f"ERROR, {causa}")
         return 1
