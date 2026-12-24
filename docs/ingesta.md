@@ -121,7 +121,7 @@ En el esquema `crudo` de la nube quedan:
 - Si el comercio no informó, sus filas no se tocan.
 - Solo entran supermercados, productos con EAN y precios mayores que cero, sin archivos congelados.
 - Si un producto viene repetido en una sucursal, queda el precio más bajo.
-- Los días van en orden, desde el 2026-12-02. Un día que aparece tarde no se agrega: hay que borrar las tablas y publicar todo de nuevo. Si falta uno en el medio, la publicación sigue con el siguiente sin avisar.
+- Los días van en orden, desde el 2026-12-02. Un día que aparece tarde no se agrega: hay que borrar las tablas y publicar todo de nuevo. Por eso, si falta uno en el medio, la publicación se frena ahí y termina con error. Si ese día no se va a recuperar, se sigue sin él desde la PC con `--saltear 2026-12-23` (la fecha que falte).
 - Cada día entra en una transacción, que se confirma solo si las vigencias abiertas son tantas como los precios del día.
 
 **Contraste (2026-12-22):** con los 8 días del 2 al 9 publicados en un archivo local, se reconstruyó cada día desde las vigencias para 4 de cada 100 EAN. Los 4.639.167 precios coinciden con los Parquet originales, con su promoción y sin que falte ni sobre ninguno.
