@@ -1,7 +1,8 @@
 # Baja los zips de SEPA que falten y los guarda en una release por mes
 # (sepa-AAAA-MM), uno por día. El portal guarda solo 7 días: si una ejecución
 # falla, la del día siguiente recupera lo que quedó pendiente (D-010).
-# Después publica en MotherDuck los días nuevos y el IPC (D-016).
+# Después publica en MotherDuck los días nuevos y el IPC (D-016), y ubica en el
+# mapa las sucursales nuevas (D-009).
 name: descarga diaria
 
 on:
@@ -90,8 +91,16 @@ jobs:
           MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
         run: python -m src.publicacion
 
-      - name: Avisar si el IPC no se pudo bajar
-        if: steps.ipc.outcome == 'failure'
+      - name: Ubicar las sucursales nuevas
+        id: ubicaciones
+        if: ${{ !cancelled() }}
+        continue-on-error: true # se reintenta en la próxima ejecución
+        env:
+          MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
+        run: python -m src.ubicaciones
+
+      - name: Avisar si falló el IPC o la ubicación de sucursales
+        if: steps.ipc.outcome == 'failure' || steps.ubicaciones.outcome == 'failure'
         run: |
-          echo "El IPC no se pudo bajar: se reintenta en la próxima ejecución."
+          echo "IPC: ${{ steps.ipc.outcome }}. Ubicaciones: ${{ steps.ubicaciones.outcome }}. Se reintenta en la próxima ejecución."
           exit 1

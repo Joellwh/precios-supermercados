@@ -95,6 +95,17 @@ python -m src.dolar data/dolar.json
 - **Todo o nada.** Si el archivo no es la serie del mayorista, está incompleto, o es más corto o más viejo que lo guardado, queda la serie anterior.
 - **Límite:** la respuesta trae hasta 1.000 días hábiles, unos cuatro años. Después la carga avisa que el archivo está incompleto.
 
+## La ubicación de las sucursales
+
+```powershell
+python -m src.ubicaciones
+```
+
+Pregunta a la [API Georef](https://apis.datos.gob.ar/georef/api/) del Estado en qué provincia y partido cae cada sucursal, y lo guarda en `crudo.ubicaciones` de la nube. La región del IPC se asigna después, en dbt ([D-009](decisiones.md)).
+
+- **Consulta solo lo nuevo:** una fila por par de coordenadas. La primera vez fueron 3.030; si no hay sucursales nuevas, no consulta nada.
+- **Corre todos los días** después de la publicación. Si Georef no responde, los precios se publican igual y se reintenta al día siguiente. Mientras tanto, la sucursal nueva queda "Sin ubicar".
+
 ## La publicación en MotherDuck
 
 ```powershell

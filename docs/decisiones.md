@@ -146,6 +146,11 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 
 **Costo:** depende de que las coordenadas estén bien. En la prueba del 2026-12-20, Georef ubicó todas menos una, que tiene la longitud sin el signo menos. Las que no se puedan ubicar se corrigen a mano.
 
+**Al construirlo (2026-12-24, Fase 4):**
+- **El signo se corrige solo.** Toda la Argentina tiene latitud y longitud negativas, así que se fuerza el signo. Con eso, Georef ubicó las 3.030 coordenadas y no hizo falta corregir ninguna a mano.
+- **Las tiendas web quedan "Sin ubicar".** Venden en varias regiones y su dirección no dice en cuál. Son 3: dos de La Anónima y una de Día. Con su dirección, La Anónima figuraría en el GBA, donde no tiene ninguna sucursal física.
+- **Queda una dudosa:** un Carrefour Express (San Juan 1128) con localidad "Córdoba" y coordenadas de Mendoza. Se respetan las coordenadas.
+
 **Descartada:** *usar la localidad:* es texto libre y cada cadena la escribe distinto.
 
 ---

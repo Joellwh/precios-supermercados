@@ -29,12 +29,14 @@ python -m src.carga --maximo 1   # baja y carga un día de precios (unos 330 MB)
 python -m src.ipc   # baja y carga el IPC del INDEC
 python -m src.dolar data/dolar.json   # carga el dólar, bajado a mano (docs/ingesta.md)
 python -m src.publicacion   # publica en MotherDuck lo que falte (necesita el token)
+python -m src.ubicaciones   # averigua dónde está cada sucursal nueva (necesita el token)
 ```
 
 Para correr los modelos y sus tests contra una copia local ([detalle](docs/03_modelo.md)):
 
 ```powershell
 python -m src.publicacion --destino data/nube.duckdb
+python -m src.ubicaciones --destino data/nube.duckdb
 cd dbt
 dbt build --profiles-dir .
 ```

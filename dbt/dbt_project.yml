@@ -20,3 +20,8 @@ models:
 seeds:
   precios_supermercados:
     +schema: catalogos
+    # Los códigos empiezan con cero: son texto, no números.
+    regiones:
+      +column_types: {id_provincia: varchar}
+    partidos_gba:
+      +column_types: {id_partido: varchar}
