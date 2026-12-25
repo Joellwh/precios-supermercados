@@ -1,0 +1,18 @@
+codigo,categoria,comparacion
+01.1.1,Pan y cereales,directa
+01.1.4,"Leche, productos lácteos y huevos",directa
+01.1.5,"Aceites, grasas y manteca",directa
+01.1.8,"Azúcar, dulces, chocolate y golosinas",directa
+01.2.1,"Café, té, yerba y cacao",directa
+01.2.2,"Aguas, gaseosas y jugos",directa
+02.1,Bebidas alcohólicas,directa
+05.6,Limpieza y conservación del hogar,referencia
+12.1,Cuidado personal,referencia
+01.1.2,Carnes y derivados,fuera
+01.1.3,Pescados y mariscos,fuera
+01.1.6,Frutas y frutos secos,fuera
+01.1.7,"Verduras, papas y legumbres",fuera
+01.1.9,"Salsas, condimentos y otros alimentos",fuera
+06.1,Productos para la salud,fuera
+09.3,Mascotas,fuera
+99,Otros,fuera

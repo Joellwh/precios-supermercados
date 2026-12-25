@@ -8,8 +8,40 @@ models:
     columns:
       - name: precio_lista
         data_tests: [not_null]
+  - name: int_canasta
+    description: Los EAN que vendieron al menos 5 comercios en cada mes (R3).
+    data_tests:
+      - unique:
+          name: int_canasta_una_fila_por_mes_y_ean
+          arguments:
+            column_name: "mes || '-' || ean"
+  - name: int_descripciones
+    description: La descripción de cada producto de la canasta en cada comercio, normalizada.
+  - name: int_textos_clasificados
+    description: La categoría que las reglas le dan a cada texto, y qué parte del texto lo decidió.
+    columns:
+      - name: texto
+        data_tests: [unique]
+      - name: codigo
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('categorias')
+                field: codigo
 
 unit_tests:
+  - name: la_canasta_se_cuenta_por_mes_y_sin_codigos_internos
+    model: int_canasta
+    given:
+      - input: ref('int_vigencias')
+        format: sql
+        rows: |
+          select c as id_comercio, 1 as ean, false as es_codigo_interno, date '2026-12-02' as desde, date '2027-01-05' as hasta from range(4) t(c)
+          union all select 9, 1, false, date '2026-12-20', date '2026-12-20'
+          union all select c, 2, true, date '2026-12-02', date '2026-12-02' from range(5) t(c)
+    expect:
+      rows:
+        - {mes: 2026-12-01, ean: 1, comercios: 5}
   - name: una_vigencia_abierta_vale_hasta_el_ultimo_informe_de_su_comercio
     model: int_vigencias
     given:

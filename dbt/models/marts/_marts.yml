@@ -29,6 +29,19 @@ models:
           - accepted_values:
               arguments:
                 values: [GBA, Pampeana, Noreste, Noroeste, Cuyo, Patagonia, Sin ubicar]
+  - name: dim_productos
+    description: Los productos que estuvieron en la canasta algún mes, con su categoría del IPC (D-007).
+    columns:
+      - name: ean
+        data_tests: [unique, not_null]
+      - name: comparacion
+        description: directa y referencia tienen índice propio; fuera, no (requerimientos, sección 6).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [directa, referencia, fuera]
+      - name: acuerdo
+        description: Parte de los votos que sacó la categoría ganadora.
   - name: fct_cobertura_diaria
     description: K17. Una fila por comercio y día publicado, haya informado o no.
     data_tests:
@@ -44,6 +57,31 @@ models:
                 values: [informó, sin archivo, archivo sin precios actuales]
 
 unit_tests:
+  - name: la_categoria_es_la_mas_votada_y_un_empate_queda_sin_clasificar
+    model: dim_productos
+    given:
+      - input: ref('int_descripciones')
+        rows:
+          - {id_comercio: 1, ean: 1, descripcion: YERBA A, texto: YERBA A}
+          - {id_comercio: 2, ean: 1, descripcion: YERBA B, texto: YERBA B}
+          - {id_comercio: 3, ean: 1, descripcion: LECHE, texto: LECHE}
+          - {id_comercio: 1, ean: 2, descripcion: YERBA A, texto: YERBA A}
+          - {id_comercio: 2, ean: 2, descripcion: LECHE, texto: LECHE}
+          - {id_comercio: 1, ean: 3, descripcion: XX, texto: XX}
+      - input: ref('int_textos_clasificados')
+        rows:
+          - {texto: YERBA A, codigo: "01.2.1"}
+          - {texto: YERBA B, codigo: "01.2.1"}
+          - {texto: LECHE, codigo: "01.1.4"}
+      - input: ref('categorias')
+        rows:
+          - {codigo: "01.2.1", categoria: Yerba, comparacion: directa}
+          - {codigo: "01.1.4", categoria: Leche, comparacion: directa}
+    expect:
+      rows:
+        - {ean: 1, codigo_ipc: "01.2.1", acuerdo: 0.67}
+        - {ean: 2, codigo_ipc: null, acuerdo: null}
+        - {ean: 3, codigo_ipc: null, acuerdo: null}
   - name: la_region_sale_de_las_coordenadas
     model: dim_sucursales
     given:
