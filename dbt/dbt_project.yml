@@ -2,6 +2,12 @@ name: precios_supermercados
 version: "0.1.0"
 profile: precios_supermercados
 
+# Umbrales fijados antes de ver el índice: cambiar uno exige una decisión (D-013).
+vars:
+  dias_minimos_mes: 20
+  dias_minimos_comercio: 15
+  variacion_maxima: 2 # más del doble o menos de la mitad
+
 # Todo se calcula en la base local de quien corre dbt. Solo los marts se
 # escriben en `nube`: MotherDuck, o un archivo local para desarrollar (D-017).
 models:
@@ -26,6 +32,8 @@ seeds:
     categorias:
       +column_types: {codigo: varchar}
     reglas_categorias:
+      +column_types: {codigo: varchar}
+    pesos_ipc:
       +column_types: {codigo: varchar}
     partidos_gba:
       +column_types: {id_partido: varchar}

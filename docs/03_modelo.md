@@ -46,9 +46,15 @@ Si los datos no están en la carpeta `data` del repo, la variable `DATOS` dice d
 | `int_canasta` | Mes y EAN | Los productos que vendieron al menos 5 comercios en el mes (R3) |
 | `int_descripciones` | Comercio y EAN | La descripción normalizada: mayúsculas, sin acentos ni signos, y sin lo que confunde ("S/AZUCAR", "SAB. QUESO") |
 | `int_textos_clasificados` | Texto distinto | La categoría que le dan las reglas de [reglas_categorias.csv](../dbt/seeds/reglas_categorias.csv), y qué parte del texto la decidió |
+| `int_comercios_por_mes` | Mes y comercio | Los que entran en el índice de ese mes (R8) |
+| `int_precios_mensuales` | Mes, sucursal y EAN | Precio del mes: media geométrica de los días con dato |
+| `int_variaciones_producto` | Mes, cadena, región y EAN | Cada sucursal contra sí misma el mes anterior, sin las variaciones absurdas (R9) |
+| `int_variaciones_categoria` | Mes, región, cadena y categoría | Media geométrica de los productos |
 | `dim_cadenas` | Bandera | Nombres legibles, de [cadenas.csv](../dbt/seeds/cadenas.csv). Tres banderas de Changomás se llaman igual y son una sola cadena |
 | `dim_sucursales` | Sucursal que informó algún precio | Región del IPC, según las coordenadas (D-009). Las provincias salen de [regiones.csv](../dbt/seeds/regiones.csv) y los 24 partidos del GBA, de [partidos_gba.csv](../dbt/seeds/partidos_gba.csv) |
 | `dim_productos` | EAN que estuvo en la canasta algún mes | Categoría del IPC más votada (D-007). `acuerdo` es la parte de los votos que sacó, y `comparacion` dice si entra en el IPC comparable, según [categorias.csv](../dbt/seeds/categorias.csv) |
+| `fct_ipc_comparable` | Mes, región y categoría | K05, con los pesos de [pesos_ipc.csv](../dbt/seeds/pesos_ipc.csv) y [pesos_regiones.csv](../dbt/seeds/pesos_regiones.csv) |
+| `fct_indice_propio` | Mes, región, cadena y categoría | K01 a K04 y K06. `Todas`, `País` y `Total` son los agregados (D-018). `es_provisorio` marca el mes que todavía no terminó |
 | `fct_cobertura_diaria` | Comercio y día | K17. Dice si informó y, si no, por qué. Unicoop figura, siempre con el archivo congelado: no se cuenta entre los 12 esperados |
 
 ## Tests
@@ -58,7 +64,9 @@ Si los datos no están en la carpeta `data` del repo, la variable `DATOS` dice d
 - **Canasta sin códigos internos** (T07).
 - **Productos sin clasificar:** falla si pasan del 2% de la canasta, porque faltan reglas.
 - **Claves únicas** en cada modelo, salvo en las vigencias.
-- **Unitarios,** con datos armados a mano: el fin de una vigencia abierta, la región de una sucursal, la canasta del mes, el voto de la categoría y los motivos por los que falta un comercio.
+- **Unitarios,** con datos armados a mano: el fin de una vigencia abierta, la región de una sucursal, la canasta del mes, el voto de la categoría, cada paso del índice y los motivos por los que falta un comercio.
+- **Precios positivos** (T06) y **variaciones dentro de los límites** (T11).
+- **IPC completo:** cada mes tiene las 9 categorías y el total en todas las regiones.
 - **Frescura:** avisa si pasan 2 días sin publicar y falla a los 3.
 
 ## Sucursales por región
@@ -105,6 +113,21 @@ Eso mide si las reglas son consistentes, no si aciertan. Para eso se revisó una
 
 La revisión usó el mismo criterio con el que se escribieron las reglas, no el de otra persona: puede no ver un error de criterio.
 
+## El índice propio
+
+`fct_indice_propio` está vacía hasta que haya dos meses completos: la primera variación va a ser la de enero de 2027 contra diciembre. Los umbrales (R8 y R9) son variables de [dbt_project.yml](../dbt/dbt_project.yml).
+
+**Cómo se validó sin tener dos meses.** Se corrieron las fechas de una copia 11 días hacia atrás, para que los precios del 2 al 21 de diciembre quedaran repartidos en dos "meses" de 10 días. Con eso se compararon dos cálculos:
+
+| Qué | Por fuera de dbt | Resultado |
+|---|---|---|
+| Variación de cada producto por cadena y región | Desde los 36 millones de precios diarios originales de 1 de cada 8 códigos, sin usar las vigencias | 28.919 iguales de 28.919 |
+| Índice de cada mes, región, cadena y categoría | En Python, a partir de las variaciones por producto | 960 series iguales de 960 |
+
+El encadenado de tres meses y las series con un mes faltante se prueban con datos armados a mano. Los números de esa copia no son un resultado: son 10 días contra 10 días.
+
+**Pesos del INDEC.** Se leyeron del PDF de la metodología y se comprobaron contra sus propios índices: sumando las 12 divisiones sale el nivel general de cada región, con una diferencia máxima de 0,04% entre 2016 y noviembre de 2026.
+
 ## Lo que falta
 
-Índice propio y su comparación con el IPC, precios entre cadenas, movimientos de precios y promociones. El detalle está en el [roadmap](roadmap.md).
+Variación del dólar (K07), precios entre cadenas, movimientos de precios y promociones. El detalle está en el [roadmap](roadmap.md).

@@ -72,7 +72,7 @@ La idea: comparar cada producto **consigo mismo, en la misma sucursal**, de un m
 3. **Promedio por cadena.** Media geométrica de las sucursales de cada cadena en cada región. Así una cadena con muchas sucursales no decide sola el resultado: Día tiene 971 de las 2.589.
 4. **Promedio por categoría.** Media geométrica de productos y cadenas, todos con el mismo peso, dentro de cada categoría del IPC y región.
 5. **Encadenado.** El índice de cada mes es el anterior multiplicado por la variación. La base 100 es el primer mes.
-6. **Total.** Las categorías se suman con los pesos que publica el INDEC para cada región, llevados a los precios del mes base. El total del país usa los pesos de cada región.
+6. **Total.** Las categorías se suman con los pesos que publica el INDEC para cada región, llevados a los precios del mes base. El total del país promedia las regiones según su parte del gasto ([D-018](decisiones.md#d-018--cómo-se-suman-categorías-regiones-y-cadenas)).
 
 **Ejemplo con dos productos:** la yerba pasa de $4.000 a $4.400 (×1,10) y el arroz de $2.000 a $2.000 (×1,00). La variación es √(1,10 × 1,00) = 1,0488, o sea **+4,9%**. No importa que la yerba sea más cara: cuenta el cambio, no el precio.
 
