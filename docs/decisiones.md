@@ -287,3 +287,25 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 **Costo:** cada ejecución baja todas las vigencias; desde la PC, unos 3 minutos. Va a crecer con la historia.
 
 **Cuándo revisarlo:** cuando el driver de dbt 2 use la misma versión de DuckDB que el proyecto, o si bajar las vigencias deja de ser razonable.
+
+---
+
+## D-018 · Cómo se suman categorías, regiones y cadenas
+
+**Fecha:** 2026-12-25 · **Fase:** 4
+
+**Decisión:** completa a D-005 en lo que el método no decía.
+- **El total del país** promedia las regiones según su parte del gasto (cuadro 6 de la [metodología del IPC](https://www.indec.gob.ar/ftp/cuadros/economia/metodologia_ipc_nacional_2019.pdf)), también para cada categoría.
+- **Todas las cadenas usan los mismos pesos** por categoría: los del INDEC (cuadro 7), llevados al mes base con el IPC y después con el índice propio de todas las cadenas.
+- **Una cadena en todo el país** promedia todas sus sucursales, sin pesar por región e incluyendo las que no se pudieron ubicar.
+- **Un producto cuenta** si estuvo en la canasta los dos meses que se comparan.
+- **Si a una serie le falta un mes,** su índice queda vacío desde ahí, pero su variación mensual vuelve cuando hay dos meses seguidos.
+
+**Por qué:**
+- La fórmula del país se eligió probándola contra los datos del INDEC, de 2016 a noviembre de 2026: reproduce el nivel general y las divisiones 01, 02, 05 y 12 con una diferencia máxima de 0,05%. Pesar además por categoría se aparta hasta 0,4%.
+- Con los mismos pesos, la diferencia entre dos cadenas sale de sus precios y no de qué vende cada una.
+- Encadenar un mes que falta como si nada hubiera cambiado sería inventar un dato (R7).
+
+**Costo:** si una cadena no vende una categoría, su total reparte ese peso entre las demás. Y el total necesita el IPC del mes base: el de diciembre sale a mediados de enero.
+
+**Descartada:** *completar el mes que falta con la variación de las otras cadenas,* como hace el INDEC con los precios que no consigue. Se puede agregar si pasa seguido.

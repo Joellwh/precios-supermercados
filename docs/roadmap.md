@@ -135,10 +135,11 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - [x] Dimensión de sucursales, con su región del INDEC.
 - [x] Canasta de cada mes y dimensión de productos, con su categoría del IPC (D-007).
 - [x] Revisar una muestra de 200 productos y publicar el porcentaje de aciertos: 99%.
+- [x] Índice propio (K01 a K04) y comparación con el IPC (K05 y K06). La primera variación sale con enero de 2027.
 - [ ] Modelos incrementales para los precios (estrategia `delete+insert` por fecha).
 - [ ] Snapshot SCD tipo 2 de productos y sucursales (cambios de descripción, de dirección, sucursales que cierran).
 - [ ] Dimensión de fecha; hecho de precios diarios o de intervalos de vigencia.
-- [ ] Marts: índice propio por división, cadena y región; comparación con el IPC; dispersión por EAN; secuencia de aumentos entre cadenas; promociones.
+- [ ] Marts: dispersión por EAN; secuencia de aumentos entre cadenas; promociones.
 - [ ] `dbt docs` publicado con el linaje.
 
 📦 `docs/03_modelo.md` y el proyecto dbt

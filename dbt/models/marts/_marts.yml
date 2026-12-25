@@ -55,8 +55,155 @@ models:
           - accepted_values:
               arguments:
                 values: [informó, sin archivo, archivo sin precios actuales]
+  - name: fct_ipc_comparable
+    description: >
+      Los índices del INDEC de las categorías que cubre SEPA y su total, el IPC comparable
+      (K05). Base diciembre de 2016 = 100.
+    data_tests:
+      - unique:
+          name: fct_ipc_comparable_una_fila_por_mes_region_y_categoria
+          arguments:
+            column_name: "mes || region || codigo_ipc"
+  - name: fct_indice_propio
+    description: >
+      El índice propio (K01 a K04) y su brecha contra el IPC (K06). `Todas` junta las
+      cadenas, `País` las regiones y `Total` las 7 categorías de comparación directa.
+      Vacía hasta que haya dos meses completos.
+    data_tests:
+      - unique:
+          name: fct_indice_propio_una_fila_por_mes_y_serie
+          arguments:
+            column_name: "mes || region || cadena || codigo_ipc"
+    columns:
+      - name: indice
+        description: Base 100 = primer mes de la serie. Vacío desde que a la serie le falta un mes.
+      - name: productos
+        description: Productos distintos comparados. Vacío en el país con todas las cadenas.
+      - name: comparaciones
+        description: Pares de precios comparados (un producto en una sucursal, dos meses).
+      - name: es_provisorio
+        description: El mes ya tiene los días mínimos (R8), pero todavía no terminó.
 
 unit_tests:
+  - name: el_ipc_comparable_usa_los_pesos_del_indec
+    model: fct_ipc_comparable
+    given:
+      - input: ref('stg_ipc')
+        rows:
+          - {mes: 2026-12-01, region: GBA, codigo_ipc: "01.1.1", indice: 100}
+          - {mes: 2026-12-01, region: GBA, codigo_ipc: "01.2.1", indice: 200}
+          - {mes: 2026-12-01, region: GBA, codigo_ipc: "12.1", indice: 900}
+          - {mes: 2026-12-01, region: Cuyo, codigo_ipc: "01.1.1", indice: 325}
+      - input: ref('categorias')
+        rows: &categorias
+          - {codigo: "01.1.1", categoria: Pan, comparacion: directa}
+          - {codigo: "01.2.1", categoria: Yerba, comparacion: directa}
+          - {codigo: "12.1", categoria: Cuidado, comparacion: referencia}
+      - input: ref('pesos_ipc')
+        rows:
+          - {codigo: "01.1.1", region: GBA, peso: 3}
+          - {codigo: "01.2.1", region: GBA, peso: 1}
+          - {codigo: "12.1", region: GBA, peso: 5}
+          - {codigo: "01.1.1", region: Cuyo, peso: 1}
+      - input: ref('pesos_regiones')
+        rows: &regiones
+          - {region: GBA, peso: 0.75}
+          - {region: Cuyo, peso: 0.25}
+    expect:
+      rows:
+        - {region: GBA, codigo_ipc: "01.1.1", indice: 100}
+        - {region: GBA, codigo_ipc: "01.2.1", indice: 200}
+        - {region: GBA, codigo_ipc: "12.1", indice: 900}
+        - {region: GBA, codigo_ipc: Total, indice: 125}
+        - {region: Cuyo, codigo_ipc: "01.1.1", indice: 325}
+        - {region: Cuyo, codigo_ipc: Total, indice: 325}
+        - {region: País, codigo_ipc: "01.1.1", indice: 156.25}
+        - {region: País, codigo_ipc: "01.2.1", indice: 200}
+        - {region: País, codigo_ipc: "12.1", indice: 900}
+        - {region: País, codigo_ipc: Total, indice: 175}
+  - name: el_indice_encadena_los_meses_y_suma_con_los_pesos
+    model: fct_indice_propio
+    given:
+      - input: ref('int_comercios_por_mes')
+        rows:
+          - {mes: 2026-12-01, es_provisorio: false}
+          - {mes: 2027-01-01, es_provisorio: false}
+          - {mes: 2027-02-01, es_provisorio: true}
+      - input: ref('int_variaciones_categoria')
+        format: sql
+        rows: |
+          -- El pan sube 10% por mes y la yerba no cambia, en las dos regiones.
+          select unnest([date '2027-01-01', date '2027-02-01']) as mes, r as region, 'Todas' as cadena, '01.1.1' as codigo_ipc, ln(1.1) as ln_variacion, 2 as productos, 5 as comparaciones from (values ('GBA'), ('Cuyo')) t(r)
+          union all select unnest([date '2027-01-01', date '2027-02-01']), 'GBA', 'Todas', '01.2.1', 0, 3, 5
+      - input: ref('categorias')
+        rows: *categorias
+      - input: ref('pesos_ipc')
+        rows:
+          - {codigo: "01.1.1", region: GBA, peso: 1}
+          - {codigo: "01.2.1", region: GBA, peso: 1}
+          - {codigo: "01.1.1", region: Cuyo, peso: 1}
+      - input: ref('pesos_regiones')
+        rows: *regiones
+      - input: ref('fct_ipc_comparable')
+        rows:
+          - {mes: 2026-12-01, region: GBA, codigo_ipc: "01.1.1", indice: 200}
+          - {mes: 2026-12-01, region: GBA, codigo_ipc: "01.2.1", indice: 200}
+          - {mes: 2026-12-01, region: GBA, codigo_ipc: Total, indice: 200}
+          - {mes: 2026-12-01, region: Cuyo, codigo_ipc: "01.1.1", indice: 200}
+          - {mes: 2026-12-01, region: Cuyo, codigo_ipc: Total, indice: 200}
+          - {mes: 2027-01-01, region: GBA, codigo_ipc: Total, indice: 208, variacion: 0.04}
+    expect:
+      rows:
+        - {mes: 2026-12-01, region: GBA, codigo_ipc: "01.1.1", indice: 100, variacion: null, variacion_acumulada: null, brecha: null}
+        - {mes: 2027-01-01, region: GBA, codigo_ipc: "01.1.1", indice: 110, variacion: 0.1, variacion_acumulada: 0.1, brecha: null}
+        - {mes: 2027-02-01, region: GBA, codigo_ipc: "01.1.1", indice: 121, variacion: 0.1, variacion_acumulada: 0.21, brecha: null}
+        - {mes: 2026-12-01, region: GBA, codigo_ipc: "01.2.1", indice: 100, variacion: null, variacion_acumulada: null, brecha: null}
+        - {mes: 2027-01-01, region: GBA, codigo_ipc: "01.2.1", indice: 100, variacion: 0, variacion_acumulada: 0, brecha: null}
+        - {mes: 2027-02-01, region: GBA, codigo_ipc: "01.2.1", indice: 100, variacion: 0, variacion_acumulada: 0, brecha: null}
+        # Total de GBA en febrero: (121 + 100) / 2.
+        - {mes: 2026-12-01, region: GBA, codigo_ipc: Total, indice: 100, variacion: null, variacion_acumulada: null, brecha: null}
+        - {mes: 2027-01-01, region: GBA, codigo_ipc: Total, indice: 105, variacion: 0.05, variacion_acumulada: 0.05, brecha: 0.01}
+        - {mes: 2027-02-01, region: GBA, codigo_ipc: Total, indice: 110.5, variacion: 0.05238095, variacion_acumulada: 0.105, brecha: null}
+        - {mes: 2026-12-01, region: Cuyo, codigo_ipc: "01.1.1", indice: 100, variacion: null, variacion_acumulada: null, brecha: null}
+        - {mes: 2027-01-01, region: Cuyo, codigo_ipc: "01.1.1", indice: 110, variacion: 0.1, variacion_acumulada: 0.1, brecha: null}
+        - {mes: 2027-02-01, region: Cuyo, codigo_ipc: "01.1.1", indice: 121, variacion: 0.1, variacion_acumulada: 0.21, brecha: null}
+        - {mes: 2026-12-01, region: Cuyo, codigo_ipc: Total, indice: 100, variacion: null, variacion_acumulada: null, brecha: null}
+        - {mes: 2027-01-01, region: Cuyo, codigo_ipc: Total, indice: 110, variacion: 0.1, variacion_acumulada: 0.1, brecha: null}
+        - {mes: 2027-02-01, region: Cuyo, codigo_ipc: Total, indice: 121, variacion: 0.1, variacion_acumulada: 0.21, brecha: null}
+        - {mes: 2026-12-01, region: País, codigo_ipc: "01.1.1", indice: 100, variacion: null, variacion_acumulada: null, brecha: null}
+        - {mes: 2027-01-01, region: País, codigo_ipc: "01.1.1", indice: 110, variacion: 0.1, variacion_acumulada: 0.1, brecha: null}
+        - {mes: 2027-02-01, region: País, codigo_ipc: "01.1.1", indice: 121, variacion: 0.1, variacion_acumulada: 0.21, brecha: null}
+        - {mes: 2026-12-01, region: País, codigo_ipc: "01.2.1", indice: 100, variacion: null, variacion_acumulada: null, brecha: null}
+        - {mes: 2027-01-01, region: País, codigo_ipc: "01.2.1", indice: 100, variacion: 0, variacion_acumulada: 0, brecha: null}
+        - {mes: 2027-02-01, region: País, codigo_ipc: "01.2.1", indice: 100, variacion: 0, variacion_acumulada: 0, brecha: null}
+        # Total del país en febrero: 0,75 × 110,5 + 0,25 × 121.
+        - {mes: 2026-12-01, region: País, codigo_ipc: Total, indice: 100, variacion: null, variacion_acumulada: null, brecha: null}
+        - {mes: 2027-01-01, region: País, codigo_ipc: Total, indice: 106.25, variacion: 0.0625, variacion_acumulada: 0.0625, brecha: null}
+        - {mes: 2027-02-01, region: País, codigo_ipc: Total, indice: 113.125, variacion: 0.06470588, variacion_acumulada: 0.13125, brecha: null}
+  - name: si_a_una_cadena_le_falta_un_mes_el_indice_no_sigue
+    model: fct_indice_propio
+    given:
+      - input: ref('int_comercios_por_mes')
+        rows:
+          - {mes: 2026-12-01, es_provisorio: false}
+      - input: ref('int_variaciones_categoria')
+        format: sql
+        rows: |
+          select date '2027-01-01' as mes, 'GBA' as region, 'A' as cadena, '12.1' as codigo_ipc, ln(1.1) as ln_variacion, 1 as productos, 1 as comparaciones
+          union all select date '2027-03-01', 'GBA', 'A', '12.1', ln(1.2), 1, 1
+      - input: ref('categorias')
+        rows: *categorias
+      - input: ref('pesos_ipc')
+        rows: []
+      - input: ref('pesos_regiones')
+        rows: *regiones
+      - input: ref('fct_ipc_comparable')
+        rows: []
+    expect:
+      rows:
+        - {mes: 2026-12-01, indice: 100, variacion: null}
+        - {mes: 2027-01-01, indice: 110, variacion: 0.1}
+        - {mes: 2027-03-01, indice: null, variacion: 0.2}
   - name: la_categoria_es_la_mas_votada_y_un_empate_queda_sin_clasificar
     model: dim_productos
     given:

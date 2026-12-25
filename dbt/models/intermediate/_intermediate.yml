@@ -28,8 +28,113 @@ models:
               arguments:
                 to: ref('categorias')
                 field: codigo
+  - name: int_comercios_por_mes
+    description: Los comercios que entran en el índice de cada mes, con cuántos días informaron (R8).
+  - name: int_precios_mensuales
+    description: Logaritmo del precio del mes de cada producto de la canasta en cada sucursal.
+    data_tests:
+      - unique:
+          name: int_precios_mensuales_una_fila_por_mes_sucursal_y_ean
+          arguments:
+            column_name: "hash(mes, id_comercio, id_bandera, id_sucursal, ean)"
+  - name: int_variaciones_producto
+    description: Variación mensual de cada producto en cada cadena y región, como suma de logaritmos.
+  - name: int_variaciones_categoria
+    description: Variación mensual de cada categoría, con todos los productos pesando igual.
 
 unit_tests:
+  - name: un_mes_necesita_dias_suficientes_y_cada_comercio_tambien
+    model: int_comercios_por_mes
+    overrides:
+      vars: {dias_minimos_mes: 3, dias_minimos_comercio: 2}
+    given:
+      - input: ref('stg_archivos')
+        rows:
+          - {fecha: 2026-12-02, id_comercio: 1, informo: true}
+          - {fecha: 2026-12-04, id_comercio: 1, informo: true}
+          - {fecha: 2026-12-05, id_comercio: 2, informo: true}
+          - {fecha: 2026-12-06, id_comercio: 2, informo: false}
+          - {fecha: 2027-01-01, id_comercio: 1, informo: true}
+          - {fecha: 2027-01-02, id_comercio: 1, informo: true}
+    expect:
+      rows:
+        - {id_comercio: 1, mes: 2026-12-01, dias_con_datos: 2, es_provisorio: true}
+  - name: el_precio_del_mes_pesa_los_dias_con_dato
+    model: int_precios_mensuales
+    given:
+      - input: ref('int_comercios_por_mes')
+        format: sql
+        rows: |
+          -- Informó los días 1, 2, 3 y 5 de diciembre, y el 1 de enero.
+          select 1 as id_comercio, date '2026-12-01' as mes, [0, 1, 2, 3, 3, 4] || list_transform(range(26), lambda x: 4) as informados_hasta
+          union all select 1, date '2027-01-01', [0] || list_transform(range(31), lambda x: 1)
+      - input: ref('int_canasta')
+        rows:
+          - {mes: 2026-12-01, ean: 7}
+          - {mes: 2027-01-01, ean: 7}
+      - input: ref('int_vigencias')
+        format: sql
+        rows: |
+          select 1 as id_comercio, 1 as id_bandera, 1 as id_sucursal, 7 as ean, 100.0 as precio_lista, date '2026-12-01' as desde, date '2026-12-02' as hasta, []::date[] as sin_dato
+          union all select 1, 1, 1, 7, 400.0, date '2026-12-03', date '2027-01-01', []::date[]
+          -- En la sucursal 2 el producto faltó el 2 y el 3.
+          union all select 1, 1, 2, 7, 100.0, date '2026-12-01', date '2026-12-05', [date '2026-12-02', date '2026-12-03']
+          union all select 1, 1, 1, 8, 50.0, date '2026-12-01', date '2026-12-05', []::date[]
+    expect:
+      format: sql
+      rows: |
+        select date '2026-12-01' as mes, 1 as id_comercio, 1 as id_bandera, 1 as id_sucursal, 7 as ean, round(ln(200), 12) as ln_precio, 4 as dias
+        union all select date '2027-01-01', 1, 1, 1, 7, round(ln(400), 12), 1
+        union all select date '2026-12-01', 1, 1, 2, 7, round(ln(100), 12), 2
+  - name: cada_sucursal_se_compara_consigo_misma
+    model: int_variaciones_producto
+    given:
+      - input: ref('int_precios_mensuales')
+        rows:
+          # Sucursal 1 sube 0,1 y la 2 sube 0,3, en logaritmos.
+          - {mes: 2026-12-01, id_comercio: 1, id_bandera: 1, id_sucursal: 1, ean: 7, ln_precio: 1.0}
+          - {mes: 2027-01-01, id_comercio: 1, id_bandera: 1, id_sucursal: 1, ean: 7, ln_precio: 1.125}
+          - {mes: 2026-12-01, id_comercio: 1, id_bandera: 1, id_sucursal: 2, ean: 7, ln_precio: 2.0}
+          - {mes: 2027-01-01, id_comercio: 1, id_bandera: 1, id_sucursal: 2, ean: 7, ln_precio: 2.375}
+          # La 3 aparece recién en enero, y la 4 falta en enero: no miden nada.
+          - {mes: 2027-01-01, id_comercio: 1, id_bandera: 1, id_sucursal: 3, ean: 7, ln_precio: 9.0}
+          - {mes: 2026-12-01, id_comercio: 1, id_bandera: 1, id_sucursal: 4, ean: 7, ln_precio: 9.0}
+          - {mes: 2027-02-01, id_comercio: 1, id_bandera: 1, id_sucursal: 4, ean: 7, ln_precio: 9.5}
+          # Más del doble: se descarta.
+          - {mes: 2026-12-01, id_comercio: 1, id_bandera: 1, id_sucursal: 1, ean: 8, ln_precio: 1.0}
+          - {mes: 2027-01-01, id_comercio: 1, id_bandera: 1, id_sucursal: 1, ean: 8, ln_precio: 1.75}
+      - input: ref('dim_productos')
+        rows:
+          - {ean: 7, codigo_ipc: "01.2.1", comparacion: directa}
+          - {ean: 8, codigo_ipc: "01.2.1", comparacion: directa}
+      - input: ref('dim_cadenas')
+        rows:
+          - {id_comercio: 1, id_bandera: 1, cadena: A}
+      - input: ref('dim_sucursales')
+        rows:
+          - {id_comercio: 1, id_bandera: 1, id_sucursal: 1, region: GBA}
+          - {id_comercio: 1, id_bandera: 1, id_sucursal: 2, region: GBA}
+          - {id_comercio: 1, id_bandera: 1, id_sucursal: 3, region: GBA}
+          - {id_comercio: 1, id_bandera: 1, id_sucursal: 4, region: GBA}
+    expect:
+      rows:
+        - {mes: 2027-01-01, cadena: A, region: GBA, codigo_ipc: "01.2.1", ean: 7, suma_ln_variacion: 0.5, sucursales: 2}
+  - name: los_productos_pesan_igual_y_lo_sin_ubicar_cuenta_solo_para_la_cadena
+    model: int_variaciones_categoria
+    given:
+      - input: ref('int_variaciones_producto')
+        rows:
+          - {mes: 2027-01-01, cadena: A, region: GBA, codigo_ipc: "01.2.1", ean: 7, suma_ln_variacion: 0.5, sucursales: 2}
+          - {mes: 2027-01-01, cadena: A, region: GBA, codigo_ipc: "01.2.1", ean: 8, suma_ln_variacion: 0.0, sucursales: 1}
+          - {mes: 2027-01-01, cadena: B, region: GBA, codigo_ipc: "01.2.1", ean: 7, suma_ln_variacion: 0.5, sucursales: 1}
+          - {mes: 2027-01-01, cadena: B, region: Sin ubicar, codigo_ipc: "01.2.1", ean: 7, suma_ln_variacion: 0.0, sucursales: 1}
+    expect:
+      rows:
+        - {region: GBA, cadena: Todas, ln_variacion: 0.25, productos: 2, comparaciones: 4}
+        - {region: GBA, cadena: A, ln_variacion: 0.125, productos: 2, comparaciones: 3}
+        - {region: GBA, cadena: B, ln_variacion: 0.5, productos: 1, comparaciones: 1}
+        - {region: País, cadena: A, ln_variacion: 0.125, productos: 2, comparaciones: 3}
+        - {region: País, cadena: B, ln_variacion: 0.25, productos: 1, comparaciones: 2}
   - name: la_canasta_se_cuenta_por_mes_y_sin_codigos_internos
     model: int_canasta
     given:

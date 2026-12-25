@@ -20,7 +20,7 @@ Cada KPI tiene una única definición. El código (K01, K02…) es el que se usa
 | **K02** | Inflación propia mensual | K01 del mes / K01 del mes anterior − 1 | Igual que K01 | Necesita dos meses |
 | **K03** | Inflación propia acumulada | K01 del mes / K01 de diciembre del año anterior − 1 | Igual que K01 | Necesita dos meses |
 | **K04** | Inflación propia interanual | K01 del mes / K01 de 12 meses antes − 1. Vacío si falta ese mes. | Igual que K01 | Necesita 13 meses |
-| **K05** | IPC comparable | Índices del INDEC de las siete categorías de comparación directa, sumados con los pesos del IPC | Mes × región | Se calcula en la Fase 4 |
+| **K05** | IPC comparable | Índices del INDEC de las siete categorías de comparación directa, sumados con los pesos del IPC | Mes × región | +1,6% mensual y +24,7% interanual en noviembre de 2026, en todo el país |
 | **K06** | Brecha contra el IPC | K02 − variación mensual de K05, en puntos porcentuales. Por categoría, contra el índice del INDEC de esa categoría. | Mes × categoría × región | Necesita dos meses |
 | **K07** | Variación del dólar | Promedio mensual del tipo de cambio mayorista del BCRA / el del mes anterior − 1 | Mes | Se calcula en la Fase 4 |
 
