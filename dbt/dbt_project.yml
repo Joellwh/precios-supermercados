@@ -23,5 +23,9 @@ seeds:
     # Los códigos empiezan con cero: son texto, no números.
     regiones:
       +column_types: {id_provincia: varchar}
+    categorias:
+      +column_types: {codigo: varchar}
+    reglas_categorias:
+      +column_types: {codigo: varchar}
     partidos_gba:
       +column_types: {id_partido: varchar}

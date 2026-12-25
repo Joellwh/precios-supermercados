@@ -133,9 +133,11 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - [x] Capas `staging` → `intermediate` → `marts`, con fuentes declaradas y control de frescura.
 - [x] Primeros marts: cadenas y cobertura diaria (K17).
 - [x] Dimensión de sucursales, con su región del INDEC.
+- [x] Canasta de cada mes y dimensión de productos, con su categoría del IPC (D-007).
+- [x] Revisar una muestra de 200 productos y publicar el porcentaje de aciertos: 99%.
 - [ ] Modelos incrementales para los precios (estrategia `delete+insert` por fecha).
 - [ ] Snapshot SCD tipo 2 de productos y sucursales (cambios de descripción, de dirección, sucursales que cierran).
-- [ ] Dimensiones de producto (con su división COICOP), sucursal (con su región INDEC), cadena y fecha; hecho de precios diarios o de intervalos de vigencia.
+- [ ] Dimensión de fecha; hecho de precios diarios o de intervalos de vigencia.
 - [ ] Marts: índice propio por división, cadena y región; comparación con el IPC; dispersión por EAN; secuencia de aumentos entre cadenas; promociones.
 - [ ] `dbt docs` publicado con el linaje.
 

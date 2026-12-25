@@ -43,16 +43,22 @@ Si los datos no están en la carpeta `data` del repo, la variable `DATOS` dice d
 |---|---|---|
 | `stg_vigencias`, `stg_archivos`, `stg_productos`, `stg_sucursales`, `stg_ubicaciones`, `stg_ipc` | La de su origen; `stg_archivos`, por comercio y día | |
 | `int_vigencias` | Vigencia | Le pone fin a las abiertas: valen hasta el último día que informó su comercio, no hasta hoy (R7) |
+| `int_canasta` | Mes y EAN | Los productos que vendieron al menos 5 comercios en el mes (R3) |
+| `int_descripciones` | Comercio y EAN | La descripción normalizada: mayúsculas, sin acentos ni signos, y sin lo que confunde ("S/AZUCAR", "SAB. QUESO") |
+| `int_textos_clasificados` | Texto distinto | La categoría que le dan las reglas de [reglas_categorias.csv](../dbt/seeds/reglas_categorias.csv), y qué parte del texto la decidió |
 | `dim_cadenas` | Bandera | Nombres legibles, de [cadenas.csv](../dbt/seeds/cadenas.csv). Tres banderas de Changomás se llaman igual y son una sola cadena |
 | `dim_sucursales` | Sucursal que informó algún precio | Región del IPC, según las coordenadas (D-009). Las provincias salen de [regiones.csv](../dbt/seeds/regiones.csv) y los 24 partidos del GBA, de [partidos_gba.csv](../dbt/seeds/partidos_gba.csv) |
+| `dim_productos` | EAN que estuvo en la canasta algún mes | Categoría del IPC más votada (D-007). `acuerdo` es la parte de los votos que sacó, y `comparacion` dice si entra en el IPC comparable, según [categorias.csv](../dbt/seeds/categorias.csv) |
 | `fct_cobertura_diaria` | Comercio y día | K17. Dice si informó y, si no, por qué. Unicoop figura, siempre con el archivo congelado: no se cuenta entre los 12 esperados |
 
 ## Tests
 
 - **Conciliación:** se reconstruye cuántos precios había cada día a partir de `int_vigencias` y se compara con lo que contó la publicación. Coincide en los 21 días, del 2 al 22 de diciembre.
 - **Banderas nuevas:** si aparece una que no está en `cadenas.csv`, falla y dice cuál es.
+- **Canasta sin códigos internos** (T07).
+- **Productos sin clasificar:** falla si pasan del 2% de la canasta, porque faltan reglas.
 - **Claves únicas** en cada modelo, salvo en las vigencias.
-- **Unitarios,** con datos armados a mano: el fin de una vigencia abierta, la región de una sucursal y los motivos por los que falta un comercio.
+- **Unitarios,** con datos armados a mano: el fin de una vigencia abierta, la región de una sucursal, la canasta del mes, el voto de la categoría y los motivos por los que falta un comercio.
 - **Frescura:** avisa si pasan 2 días sin publicar y falla a los 3.
 
 ## Sucursales por región
@@ -71,6 +77,34 @@ Al 22 de diciembre de 2026, contando las que informaron algún precio desde el 2
 
 Las 12 sin ubicar son las 3 tiendas web y las 9 que no figuran en el listado ([Q06](02_calidad_datos.md)). Cuentan para la cadena, no para las regiones.
 
+## Productos por categoría
+
+Canasta de diciembre, con los precios del 2 al 22:
+
+| Comparación con el IPC | Categoría | Productos |
+|---|---|---|
+| Directa | Bebidas alcohólicas | 674 |
+| Directa | Pan y cereales | 659 |
+| Directa | Leche, productos lácteos y huevos | 442 |
+| Directa | Aguas, gaseosas y jugos | 385 |
+| Directa | Azúcar, dulces, chocolate y golosinas | 391 |
+| Directa | Café, té, yerba y cacao | 241 |
+| Directa | Aceites, grasas y manteca | 66 |
+| Solo referencia | Cuidado personal | 1.358 |
+| Solo referencia | Limpieza y conservación del hogar | 645 |
+| Fuera | Salsas, mascotas, carnes, verduras y otras | 805 |
+| Fuera | Sin clasificar | 1 |
+| | **Total** | **5.667** |
+
+La mitad de la canasta (2.858 productos) entra en la comparación directa. En el 90% de los productos, todas las descripciones que alguna regla reconoce votan lo mismo.
+
+Eso mide si las reglas son consistentes, no si aciertan. Para eso se revisó una [muestra](muestra_categorias.csv) de 200 productos al azar, uno por uno, comparando la descripción con la COICOP: **198 están bien (99%)**. Con una muestra de ese tamaño, el porcentaje real está entre 96% y 99,7% (intervalo de confianza del 95%).
+
+- **Un error:** los purés de fruta Zummy estaban fuera de la comparación y van con dulces y mermeladas. Se corrigió la regla, que afectaba a 8 productos. El 99% es de antes de corregirla.
+- **Una duda:** el café con leche listo para tomar puede ir como lácteo o como café. Quedó como lácteo y cuenta como error.
+
+La revisión usó el mismo criterio con el que se escribieron las reglas, no el de otra persona: puede no ver un error de criterio.
+
 ## Lo que falta
 
-Categorías de los productos (D-007), índice propio y su comparación con el IPC, precios entre cadenas, movimientos de precios y promociones. El detalle está en el [roadmap](roadmap.md).
+Índice propio y su comparación con el IPC, precios entre cadenas, movimientos de precios y promociones. El detalle está en el [roadmap](roadmap.md).

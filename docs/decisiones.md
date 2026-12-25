@@ -116,6 +116,14 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 - *Todos los EAN compartidos por 2 comercios o más:* son 21.061, más del triple de trabajo.
 - *Un modelo de lenguaje que clasifique:* cuesta dinero y es más difícil explicar por qué un producto quedó en una categoría.
 
+**Al construirlo (2026-12-24, Fase 4):**
+- **La canasta se cuenta por mes, no por día.** El 22 de diciembre faltaron Coto y La Agrícola, y los productos con 5 comercios bajaron de 5.511 (el 19) a 3.736. Contando todo diciembre hasta el 22 son 5.667.
+- **Votan las descripciones.** Cada comercio describe el producto a su manera, a veces con abreviaturas ("PVO POSTR CHOCO LIGH"). Se clasifica cada descripción y gana la categoría más votada. Un empate queda sin clasificar.
+- **Dentro de una descripción, manda lo que aparece primero:** "GALLETITAS CHOCOLATE" es galletita. Si dos reglas empiezan en el mismo lugar, gana la que abarca más texto: "CREMA CHANTILLY" le gana a "CREMA".
+- **Fueron 1.043 reglas, no 300,** por las abreviaturas y las marcas.
+- **Los casos dudosos siguen la COICOP,** la clasificación internacional en la que se basa el IPC, porque el INDEC no publica una lista producto por producto. Por ejemplo, los alfajores y las obleas van con pan y cereales; los helados y los endulzantes, con azúcar y golosinas; las salsas y la sal quedan fuera de la comparación.
+- **Aciertos: 198 de 200** en una muestra al azar ([detalle](03_modelo.md#productos-por-categoría)).
+
 ---
 
 ## D-008 · Vigencias de precios en la nube y copia cruda en disco
