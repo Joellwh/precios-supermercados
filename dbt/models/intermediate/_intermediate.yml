@@ -41,8 +41,134 @@ models:
     description: Variación mensual de cada producto en cada cadena y región, como suma de logaritmos.
   - name: int_variaciones_categoria
     description: Variación mensual de cada categoría, con todos los productos pesando igual.
+  - name: int_precios_cadena
+    description: >
+      Precio del mes de cada producto en cada cadena, por región y en el país: la mediana
+      de sus sucursales, sin los precios absurdos contra las demás cadenas (R9).
+    data_tests:
+      - unique:
+          name: int_precios_cadena_una_fila_por_mes_region_cadena_y_ean
+          arguments:
+            column_name: "hash(mes, region, cadena, ean)"
+  - name: int_vigencias_encadenadas
+    description: >
+      Vigencias de los productos de la canasta con el precio de lista del día anterior,
+      sin los cambios absurdos (R9).
+  - name: int_dias_comparables
+    description: Días en que cada comercio informó ese día y el anterior.
+  - name: int_cambios_precio
+    description: Cada cambio del precio de lista de un día para el otro, por sucursal.
+    data_tests:
+      - unique:
+          name: int_cambios_precio_una_fila_por_dia_sucursal_y_ean
+          arguments:
+            column_name: "hash(fecha, id_comercio, id_bandera, id_sucursal, ean)"
+  - name: int_comparaciones_diarias
+    description: >
+      Cuántos precios se pudieron comparar con los del día anterior, por bandera y categoría.
+    data_tests:
+      - unique:
+          name: int_comparaciones_diarias_una_fila_por_dia_bandera_y_categoria
+          arguments:
+            column_name: "hash(fecha, id_comercio, id_bandera, codigo_ipc)"
 
 unit_tests:
+  - name: el_precio_anterior_es_el_del_dia_anterior_y_no_el_de_antes_de_faltar
+    model: int_vigencias_encadenadas
+    given:
+      - input: ref('int_vigencias')
+        format: sql
+        rows: |
+          select 1 as id_comercio, 1 as id_bandera, 1 as id_sucursal, e as ean, false as es_codigo_interno, p as precio_lista,
+            null::double as precio_promo, d::date as desde, h::date as hasta, a as esta_abierta, []::date[] as sin_dato
+          from (values
+            (7, 100.0, '2026-12-02', '2026-12-04', false),
+            (7, 110.0, '2026-12-05', '2026-12-06', false),
+            -- Faltó el 7: no se sabe qué día cambió.
+            (7, 120.0, '2026-12-08', '2026-12-09', false),
+            -- Más del doble: es un error.
+            (7, 300.0, '2026-12-10', '2026-12-10', true),
+            -- No está en la canasta.
+            (9, 100.0, '2026-12-02', '2026-12-10', true)
+          ) t(e, p, d, h, a)
+      - input: ref('int_canasta')
+        rows:
+          - {mes: 2026-12-01, ean: 7}
+    expect:
+      rows:
+        - {ean: 7, desde: 2026-12-02, precio_anterior: null}
+        - {ean: 7, desde: 2026-12-05, precio_anterior: 100}
+        - {ean: 7, desde: 2026-12-08, precio_anterior: null}
+        - {ean: 7, desde: 2026-12-10, precio_anterior: null}
+  - name: las_comparaciones_saltean_los_dias_sin_dato_y_los_que_no_informo
+    model: int_comparaciones_diarias
+    given:
+      - input: ref('int_vigencias_encadenadas')
+        format: sql
+        rows: |
+          select 1 as id_comercio, 1 as id_bandera, 1 as id_sucursal, 7 as ean, date '2026-12-29' as desde, date '2026-12-30' as hasta,
+            []::date[] as sin_dato, 100.0 as precio_lista, null::double as precio_anterior
+          -- Cambió el 31 y sigue en enero.
+          union all select 1, 1, 1, 7, date '2026-12-31', date '2027-01-02', []::date[], 110, 100
+          -- Le falta el 31: no se compara el 31 ni el 1.
+          union all select 1, 1, 2, 7, date '2026-12-29', date '2027-01-02', [date '2026-12-31'], 100, null
+      - input: ref('int_canasta')
+        rows:
+          - {mes: 2026-12-01, ean: 7}
+          - {mes: 2027-01-01, ean: 7}
+      - input: ref('dim_productos')
+        rows:
+          - {ean: 7, codigo_ipc: null}
+      - input: ref('int_dias_comparables')
+        rows:
+          # El 2 de enero no se puede comparar: el comercio no informó.
+          - {id_comercio: 1, fecha: 2026-12-30}
+          - {id_comercio: 1, fecha: 2026-12-31}
+          - {id_comercio: 1, fecha: 2027-01-01}
+    expect:
+      rows:
+        - {fecha: 2026-12-30, comparaciones: 2}
+        - {fecha: 2026-12-31, comparaciones: 1}
+        - {fecha: 2027-01-01, comparaciones: 1}
+  - name: el_precio_de_la_cadena_es_la_mediana_y_descarta_los_absurdos
+    model: int_precios_cadena
+    given:
+      - input: ref('int_precios_mensuales')
+        format: sql
+        rows: |
+          select date '2026-12-01' as mes, 1 as id_comercio, 1 as id_bandera, s as id_sucursal, 7 as ean, ln(p) as ln_precio
+          from (values (1, 100), (2, 110), (3, 200)) t(s, p)
+          union all select date '2026-12-01', 2, 1, 1, 7, ln(120)
+          union all select date '2026-12-01', 3, 1, 1, 7, ln(130)
+          -- Cobra más del triple que las demás.
+          union all select date '2026-12-01', 4, 1, 1, 7, ln(400)
+          -- Una tienda web: cuenta para el país, no para una región.
+          union all select date '2026-12-01', 2, 1, 9, 7, ln(140)
+          -- Lo vende una sola cadena.
+          union all select date '2026-12-01', 1, 1, 1, 8, ln(50)
+      - input: ref('dim_cadenas')
+        rows:
+          - {id_comercio: 1, id_bandera: 1, cadena: A}
+          - {id_comercio: 2, id_bandera: 1, cadena: B}
+          - {id_comercio: 3, id_bandera: 1, cadena: C}
+          - {id_comercio: 4, id_bandera: 1, cadena: D}
+      - input: ref('dim_sucursales')
+        rows:
+          - {id_comercio: 1, id_bandera: 1, id_sucursal: 1, region: GBA}
+          - {id_comercio: 1, id_bandera: 1, id_sucursal: 2, region: GBA}
+          - {id_comercio: 1, id_bandera: 1, id_sucursal: 3, region: GBA}
+          - {id_comercio: 2, id_bandera: 1, id_sucursal: 1, region: GBA}
+          - {id_comercio: 2, id_bandera: 1, id_sucursal: 9, region: Sin ubicar}
+          - {id_comercio: 3, id_bandera: 1, id_sucursal: 1, region: GBA}
+          - {id_comercio: 4, id_bandera: 1, id_sucursal: 1, region: GBA}
+    expect:
+      rows:
+        - {region: GBA, cadena: A, ean: 7, precio: 110, sucursales: 3}
+        - {region: GBA, cadena: B, ean: 7, precio: 120, sucursales: 1}
+        - {region: GBA, cadena: C, ean: 7, precio: 130, sucursales: 1}
+        - {region: País, cadena: A, ean: 7, precio: 110, sucursales: 3}
+        - {region: País, cadena: B, ean: 7, precio: 130, sucursales: 2}
+        - {region: País, cadena: C, ean: 7, precio: 130, sucursales: 1}
   - name: un_mes_necesita_dias_suficientes_y_cada_comercio_tambien
     model: int_comercios_por_mes
     overrides:

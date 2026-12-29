@@ -7,6 +7,7 @@ vars:
   dias_minimos_mes: 20
   dias_minimos_comercio: 15
   variacion_maxima: 2 # más del doble o menos de la mitad
+  distancia_maxima_entre_cadenas: 3 # el triple o un tercio de la mediana de las demás
 
 # Todo se calcula en la base local de quien corre dbt. Solo los marts se
 # escriben en `nube`: MotherDuck, o un archivo local para desarrollar (D-017).

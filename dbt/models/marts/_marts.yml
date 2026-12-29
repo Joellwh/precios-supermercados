@@ -83,8 +83,124 @@ models:
         description: Pares de precios comparados (un producto en una sucursal, dos meses).
       - name: es_provisorio
         description: El mes ya tiene los días mínimos (R8), pero todavía no terminó.
+  - name: fct_dispersion_productos
+    description: Precio más alto sobre precio más bajo entre cadenas, por producto (K08).
+    data_tests:
+      - unique:
+          name: fct_dispersion_productos_una_fila_por_mes_region_y_ean
+          arguments:
+            column_name: "mes || region || ean"
+  - name: fct_dispersion
+    description: K08 del producto típico, por categoría. `Total` es toda la canasta.
+    data_tests:
+      - unique:
+          name: fct_dispersion_una_fila_por_mes_region_y_categoria
+          arguments:
+            column_name: "mes || region || codigo_ipc"
+  - name: fct_posicion_precio
+    description: >
+      Precio de cada cadena contra el promedio de las demás, en los productos que tienen
+      en común (K09). `Total` es toda la canasta, no solo lo que se compara con el IPC.
+    data_tests:
+      - unique:
+          name: fct_posicion_precio_una_fila_por_mes_region_cadena_y_categoria
+          arguments:
+            column_name: "mes || region || cadena || codigo_ipc"
+    columns:
+      - name: productos
+        description: En cuántos productos se basa. Con pocos, la posición no dice mucho.
+  - name: fct_movimientos_diarios
+    description: >
+      Cada cuánto cambian los precios de lista (K10), cuántos cambios son aumentos (K11) y
+      de qué tamaño son (K12), por día, cadena y categoría. `Total` es toda la canasta.
+    data_tests:
+      - unique:
+          name: fct_movimientos_diarios_una_fila_por_dia_cadena_y_categoria
+          arguments:
+            column_name: "fecha || cadena || codigo_ipc"
+  - name: fct_movimientos_mensuales
+    description: >
+      K10, K11 y K12 del mes. La frecuencia es la de un día promedio. Las medianas salen de
+      todos los cambios del mes: no se pueden sacar de las diarias.
+    data_tests:
+      - unique:
+          name: fct_movimientos_mensuales_una_fila_por_mes_cadena_y_categoria
+          arguments:
+            column_name: "mes || cadena || codigo_ipc"
 
 unit_tests:
+  - name: los_movimientos_separan_subas_de_bajas
+    model: fct_movimientos_mensuales
+    given:
+      - input: ref('int_comparaciones_diarias')
+        rows:
+          - {id_comercio: 1, id_bandera: 1, codigo_ipc: "01.1.1", fecha: 2026-12-03, comparaciones: 60}
+          - {id_comercio: 1, id_bandera: 1, codigo_ipc: "01.1.1", fecha: 2026-12-04, comparaciones: 40}
+          # Otra bandera de la misma cadena, sin cambios y sin clasificar.
+          - {id_comercio: 1, id_bandera: 2, codigo_ipc: null, fecha: 2026-12-04, comparaciones: 100}
+      - input: ref('int_cambios_precio')
+        rows:
+          - {id_comercio: 1, id_bandera: 1, codigo_ipc: "01.1.1", fecha: 2026-12-03, variacion: 0.02}
+          - {id_comercio: 1, id_bandera: 1, codigo_ipc: "01.1.1", fecha: 2026-12-03, variacion: 0.04}
+          - {id_comercio: 1, id_bandera: 1, codigo_ipc: "01.1.1", fecha: 2026-12-04, variacion: 0.10}
+          - {id_comercio: 1, id_bandera: 1, codigo_ipc: "01.1.1", fecha: 2026-12-04, variacion: -0.05}
+      - input: ref('dim_cadenas')
+        rows:
+          - {id_comercio: 1, id_bandera: 1, cadena: A}
+          - {id_comercio: 1, id_bandera: 2, cadena: A}
+      - input: ref('categorias')
+        rows:
+          - {codigo: "01.1.1", categoria: Pan y cereales}
+    expect:
+      rows:
+        - {codigo_ipc: "01.1.1", categoria: Pan y cereales, comparaciones: 100, cambios: 4, aumentos: 3, frecuencia: 0.04, parte_aumentos: 0.75, aumento_mediano: 0.04, baja_mediana: -0.05}
+        - {codigo_ipc: Total, categoria: Toda la canasta, comparaciones: 200, cambios: 4, aumentos: 3, frecuencia: 0.02, parte_aumentos: 0.75, aumento_mediano: 0.04, baja_mediana: -0.05}
+  - name: la_dispersion_compara_la_cadena_mas_cara_con_la_mas_barata
+    model: fct_dispersion_productos
+    given:
+      - input: ref('int_precios_cadena')
+        rows: &precios
+          - {mes: 2026-12-01, region: GBA, cadena: A, ean: 1, precio: 100}
+          - {mes: 2026-12-01, region: GBA, cadena: B, ean: 1, precio: 100}
+          - {mes: 2026-12-01, region: GBA, cadena: C, ean: 1, precio: 121}
+          - {mes: 2026-12-01, region: GBA, cadena: A, ean: 2, precio: 100}
+          - {mes: 2026-12-01, region: GBA, cadena: C, ean: 2, precio: 100}
+      - input: ref('dim_productos')
+        rows: &productos
+          - {ean: 1, descripcion: Yerba, codigo_ipc: "01.2.1", categoria: Café}
+          - {ean: 2, descripcion: Raro, codigo_ipc: null, categoria: Sin clasificar}
+    expect:
+      rows:
+        - {ean: 1, cadenas: 3, precio_minimo: 100, cadena_mas_barata: A, precio_maximo: 121, cadena_mas_cara: C, dispersion: 1.21}
+        - {ean: 2, cadenas: 2, precio_minimo: 100, cadena_mas_barata: A, precio_maximo: 100, cadena_mas_cara: A, dispersion: 1}
+  - name: lo_sin_clasificar_cuenta_solo_en_el_total_de_la_dispersion
+    model: fct_dispersion
+    given:
+      - input: ref('fct_dispersion_productos')
+        rows:
+          - {mes: 2026-12-01, region: GBA, codigo_ipc: "01.2.1", categoria: Café, dispersion: 1.2}
+          - {mes: 2026-12-01, region: GBA, codigo_ipc: null, categoria: Sin clasificar, dispersion: 1.4}
+    expect:
+      rows:
+        - {codigo_ipc: "01.2.1", categoria: Café, dispersion_mediana: 1.2, productos: 1}
+        - {codigo_ipc: Total, categoria: Toda la canasta, dispersion_mediana: 1.3, productos: 2}
+  - name: la_posicion_compara_cada_cadena_con_el_promedio_de_las_demas
+    model: fct_posicion_precio
+    given:
+      - input: ref('int_precios_cadena')
+        rows: *precios
+      - input: ref('dim_productos')
+        rows: *productos
+    expect:
+      rows:
+        # Producto 1: las demás promedian 110 para A y B (raíz de 100 × 121), y 100 para C.
+        - {cadena: A, codigo_ipc: "01.2.1", posicion: 0.909091, productos: 1}
+        - {cadena: B, codigo_ipc: "01.2.1", posicion: 0.909091, productos: 1}
+        - {cadena: C, codigo_ipc: "01.2.1", posicion: 1.21, productos: 1}
+        # Con el producto 2, que cuesta igual, la distancia es la raíz.
+        - {cadena: A, codigo_ipc: Total, posicion: 0.953463, productos: 2}
+        - {cadena: B, codigo_ipc: Total, posicion: 0.909091, productos: 1}
+        - {cadena: C, codigo_ipc: Total, posicion: 1.1, productos: 2}
   - name: el_ipc_comparable_usa_los_pesos_del_indec
     model: fct_ipc_comparable
     given:

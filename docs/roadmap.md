@@ -139,7 +139,9 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - [ ] Modelos incrementales para los precios (estrategia `delete+insert` por fecha).
 - [ ] Snapshot SCD tipo 2 de productos y sucursales (cambios de descripción, de dirección, sucursales que cierran).
 - [ ] Dimensión de fecha; hecho de precios diarios o de intervalos de vigencia.
-- [ ] Marts: dispersión por EAN; secuencia de aumentos entre cadenas; promociones.
+- [x] Precios entre cadenas: dispersión y posición (K08 y K09).
+- [x] Movimientos de precios: frecuencia, sentido y tamaño de los cambios (K10 a K12).
+- [ ] Marts: secuencia de aumentos entre cadenas; promociones.
 - [ ] `dbt docs` publicado con el linaje.
 
 📦 `docs/03_modelo.md` y el proyecto dbt
