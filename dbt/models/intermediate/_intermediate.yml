@@ -41,8 +41,56 @@ models:
     description: Variación mensual de cada producto en cada cadena y región, como suma de logaritmos.
   - name: int_variaciones_categoria
     description: Variación mensual de cada categoría, con todos los productos pesando igual.
+  - name: int_precios_cadena
+    description: >
+      Precio del mes de cada producto en cada cadena, por región y en el país: la mediana
+      de sus sucursales, sin los precios absurdos contra las demás cadenas (R9).
+    data_tests:
+      - unique:
+          name: int_precios_cadena_una_fila_por_mes_region_cadena_y_ean
+          arguments:
+            column_name: "hash(mes, region, cadena, ean)"
 
 unit_tests:
+  - name: el_precio_de_la_cadena_es_la_mediana_y_descarta_los_absurdos
+    model: int_precios_cadena
+    given:
+      - input: ref('int_precios_mensuales')
+        format: sql
+        rows: |
+          select date '2026-12-01' as mes, 1 as id_comercio, 1 as id_bandera, s as id_sucursal, 7 as ean, ln(p) as ln_precio
+          from (values (1, 100), (2, 110), (3, 200)) t(s, p)
+          union all select date '2026-12-01', 2, 1, 1, 7, ln(120)
+          union all select date '2026-12-01', 3, 1, 1, 7, ln(130)
+          -- Cobra más del triple que las demás.
+          union all select date '2026-12-01', 4, 1, 1, 7, ln(400)
+          -- Una tienda web: cuenta para el país, no para una región.
+          union all select date '2026-12-01', 2, 1, 9, 7, ln(140)
+          -- Lo vende una sola cadena.
+          union all select date '2026-12-01', 1, 1, 1, 8, ln(50)
+      - input: ref('dim_cadenas')
+        rows:
+          - {id_comercio: 1, id_bandera: 1, cadena: A}
+          - {id_comercio: 2, id_bandera: 1, cadena: B}
+          - {id_comercio: 3, id_bandera: 1, cadena: C}
+          - {id_comercio: 4, id_bandera: 1, cadena: D}
+      - input: ref('dim_sucursales')
+        rows:
+          - {id_comercio: 1, id_bandera: 1, id_sucursal: 1, region: GBA}
+          - {id_comercio: 1, id_bandera: 1, id_sucursal: 2, region: GBA}
+          - {id_comercio: 1, id_bandera: 1, id_sucursal: 3, region: GBA}
+          - {id_comercio: 2, id_bandera: 1, id_sucursal: 1, region: GBA}
+          - {id_comercio: 2, id_bandera: 1, id_sucursal: 9, region: Sin ubicar}
+          - {id_comercio: 3, id_bandera: 1, id_sucursal: 1, region: GBA}
+          - {id_comercio: 4, id_bandera: 1, id_sucursal: 1, region: GBA}
+    expect:
+      rows:
+        - {region: GBA, cadena: A, ean: 7, precio: 110, sucursales: 3}
+        - {region: GBA, cadena: B, ean: 7, precio: 120, sucursales: 1}
+        - {region: GBA, cadena: C, ean: 7, precio: 130, sucursales: 1}
+        - {region: País, cadena: A, ean: 7, precio: 110, sucursales: 3}
+        - {region: País, cadena: B, ean: 7, precio: 130, sucursales: 2}
+        - {region: País, cadena: C, ean: 7, precio: 130, sucursales: 1}
   - name: un_mes_necesita_dias_suficientes_y_cada_comercio_tambien
     model: int_comercios_por_mes
     overrides:

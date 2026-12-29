@@ -309,3 +309,17 @@ Ninguno limita el almacenamiento: eso depende del grano que se elija en la Fase 
 **Costo:** si una cadena no vende una categoría, su total reparte ese peso entre las demás. Y el total necesita el IPC del mes base: el de diciembre sale a mediados de enero.
 
 **Descartada:** *completar el mes que falta con la variación de las otras cadenas,* como hace el INDEC con los precios que no consigue. Se puede agregar si pasa seguido.
+
+---
+
+## D-019 · Las diferencias entre cadenas se miden por mes
+
+**Fecha:** 2026-12-25 · **Fase:** 4
+
+**Decisión:** K08 usa el precio del mes de cada sucursal, el mismo del índice, y no el de cada día como decía el diccionario.
+
+**Por qué:** da casi lo mismo y cuesta mucho menos. En todo el país, el producto típico cuesta 1,25 veces más en la cadena más cara el 5 de diciembre, 1,26 el 19 y 1,24 con el precio del mes. Por día habría que repetir cada precio todos los días: unos 6 millones de filas diarias en lugar de 7 millones por mes.
+
+**Costo:** no se ve si la diferencia cambia dentro del mes. Un producto que un día estuvo en oferta de lista aparece con su precio promedio, no con el de ese día.
+
+**Descartada:** *guardar por día solo el resumen:* igual hay que calcular todos los días para resumirlos.

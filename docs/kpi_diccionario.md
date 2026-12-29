@@ -7,7 +7,7 @@ Cada KPI tiene una única definición. El código (K01, K02…) es el que se usa
 ## Cómo leer este documento
 
 - **Granularidad:** el nivel más fino en el que el KPI tiene sentido.
-- **Valor de la muestra:** calculado con los archivos del 2 al 9 de diciembre de 2026. Sirve para saber qué orden de magnitud esperar, **no es un resultado del proyecto**. K08 y K10 a K12 salen del [notebook de la Fase 2](../notebooks/02_perfilado.ipynb), sin filtrar las variaciones absurdas y sin Unicoop, que manda un archivo congelado (D-011).
+- **Valor de la muestra:** calculado con los archivos del 2 al 9 de diciembre de 2026. Sirve para saber qué orden de magnitud esperar, **no es un resultado del proyecto**. K08 y K09 salen de los [modelos](03_modelo.md#precios-entre-cadenas) y tienen más días. K10 a K12 salen del [notebook de la Fase 2](../notebooks/02_perfilado.ipynb), sin filtrar las variaciones absurdas y sin Unicoop, que manda un archivo congelado (D-011).
 - **Cadena** es la bandera y **comercio** es la empresa (regla R2).
 
 ---
@@ -28,8 +28,8 @@ Cada KPI tiene una única definición. El código (K01, K02…) es el que se usa
 
 | Código | KPI | Fórmula | Granularidad | Valor de la muestra |
 |---|---|---|---|---|
-| **K08** | Dispersión de un producto | Precio más alto / precio más bajo entre cadenas, con la mediana de las sucursales de cada una. Solo productos de la canasta. Se resume con la mediana de los productos. | Día × producto × región | 1,18: el comercio más caro cobra 18% más que el más barato (2 de diciembre, todo el país, entre comercios). En uno de cada diez productos, 50% más o todavía más. La Fase 1 decía 1,32 porque incluía los precios viejos de Unicoop. |
-| **K09** | Posición de precio | Precio de la cadena / media geométrica de las demás, promediado (media geométrica) sobre los productos que tienen en común. 1,05 = 5% más cara. | Mes × cadena × región × categoría | Se calcula en la Fase 4 |
+| **K08** | Dispersión de un producto | Precio más alto / precio más bajo entre cadenas, con el precio del mes y la mediana de las sucursales de cada una ([D-019](decisiones.md#d-019--las-diferencias-entre-cadenas-se-miden-por-mes)). Solo productos de la canasta. Se resume con la mediana de los productos. | Mes × producto × región | 1,15 en el GBA (del 2 al 22 de diciembre): la cadena más cara cobra 15% más que la más barata. En uno de cada diez productos, 36% más o todavía más. |
+| **K09** | Posición de precio | Precio de la cadena / media geométrica de las demás, promediado (media geométrica) sobre los productos que tienen en común. 1,05 = 5% más cara. | Mes × cadena × región × categoría | De 0,90 (Carrefour Maxi) a 1,08 (Disco) en el GBA, del 2 al 22 de diciembre |
 
 ## Movimientos de precios
 

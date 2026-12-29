@@ -50,11 +50,15 @@ Si los datos no están en la carpeta `data` del repo, la variable `DATOS` dice d
 | `int_precios_mensuales` | Mes, sucursal y EAN | Precio del mes: media geométrica de los días con dato |
 | `int_variaciones_producto` | Mes, cadena, región y EAN | Cada sucursal contra sí misma el mes anterior, sin las variaciones absurdas (R9) |
 | `int_variaciones_categoria` | Mes, región, cadena y categoría | Media geométrica de los productos |
+| `int_precios_cadena` | Mes, región, cadena y EAN | Mediana de las sucursales de la cadena, sin los precios absurdos contra las demás (R9) |
 | `dim_cadenas` | Bandera | Nombres legibles, de [cadenas.csv](../dbt/seeds/cadenas.csv). Tres banderas de Changomás se llaman igual y son una sola cadena |
 | `dim_sucursales` | Sucursal que informó algún precio | Región del IPC, según las coordenadas (D-009). Las provincias salen de [regiones.csv](../dbt/seeds/regiones.csv) y los 24 partidos del GBA, de [partidos_gba.csv](../dbt/seeds/partidos_gba.csv) |
 | `dim_productos` | EAN que estuvo en la canasta algún mes | Categoría del IPC más votada (D-007). `acuerdo` es la parte de los votos que sacó, y `comparacion` dice si entra en el IPC comparable, según [categorias.csv](../dbt/seeds/categorias.csv) |
 | `fct_ipc_comparable` | Mes, región y categoría | K05, con los pesos de [pesos_ipc.csv](../dbt/seeds/pesos_ipc.csv) y [pesos_regiones.csv](../dbt/seeds/pesos_regiones.csv) |
 | `fct_indice_propio` | Mes, región, cadena y categoría | K01 a K04 y K06. `Todas`, `País` y `Total` son los agregados (D-018). `es_provisorio` marca el mes que todavía no terminó |
+| `fct_dispersion_productos` | Mes, región y EAN | K08: precio y nombre de la cadena más barata y de la más cara |
+| `fct_dispersion` | Mes, región y categoría | K08 del producto típico |
+| `fct_posicion_precio` | Mes, región, cadena y categoría | K09 |
 | `fct_cobertura_diaria` | Comercio y día | K17. Dice si informó y, si no, por qué. Unicoop figura, siempre con el archivo congelado: no se cuenta entre los 12 esperados |
 
 ## Tests
@@ -64,7 +68,7 @@ Si los datos no están en la carpeta `data` del repo, la variable `DATOS` dice d
 - **Canasta sin códigos internos** (T07).
 - **Productos sin clasificar:** falla si pasan del 2% de la canasta, porque faltan reglas.
 - **Claves únicas** en cada modelo, salvo en las vigencias.
-- **Unitarios,** con datos armados a mano: el fin de una vigencia abierta, la región de una sucursal, la canasta del mes, el voto de la categoría, cada paso del índice y los motivos por los que falta un comercio.
+- **Unitarios,** con datos armados a mano: el fin de una vigencia abierta, la región de una sucursal, la canasta del mes, el voto de la categoría, cada paso del índice, los precios entre cadenas y los motivos por los que falta un comercio.
 - **Precios positivos** (T06) y **variaciones dentro de los límites** (T11).
 - **IPC completo:** cada mes tiene las 9 categorías y el total en todas las regiones.
 - **Frescura:** avisa si pasan 2 días sin publicar y falla a los 3.
@@ -128,6 +132,49 @@ El encadenado de tres meses y las series con un mes faltante se prueban con dato
 
 **Pesos del INDEC.** Se leyeron del PDF de la metodología y se comprobaron contra sus propios índices: sumando las 12 divisiones sale el nivel general de cada región, con una diferencia máxima de 0,04% entre 2016 y noviembre de 2026.
 
+## Precios entre cadenas
+
+Diciembre, con los precios de lista del 2 al 22 (el mes todavía no terminó).
+
+**Cuánto cambia el precio de un mismo producto (K08).** En el GBA, el producto típico cuesta 15% más en la cadena más cara que en la más barata, y en uno de cada diez la diferencia es de 36% o más.
+
+| Región | Diferencia típica | Uno de cada diez supera | Cadenas por producto |
+|---|---|---|---|
+| Pampeana | 23% | 53% | 10,6 |
+| Patagonia | 18% | 43% | 7,4 |
+| Noroeste | 16% | 41% | 6,8 |
+| Cuyo | 15% | 38% | 7,0 |
+| GBA | 15% | 36% | 9,0 |
+| Noreste | 13% | 38% | 5,5 |
+
+Las regiones no se comparan entre sí tal cual: con más cadenas es más fácil encontrar una muy cara o una muy barata.
+
+**Qué cadena es más cara (K09).** En el GBA, contra las demás y en los productos que tienen en común:
+
+| Cadena | Contra las demás | Productos |
+|---|---|---|
+| Carrefour Maxi | −10% | 4.081 |
+| Changomás | −2% | 4.056 |
+| SuperChangomás | −2% | 4.055 |
+| Día | −1% | 2.524 |
+| Carrefour Market | 0% | 4.895 |
+| Hipermercado Carrefour | 0% | 5.214 |
+| HiperChangomás | 0% | 4.057 |
+| Coto | 0% | 5.089 |
+| Cooperativa Obrera | +1% | 2.959 |
+| Vea | +2% | 3.561 |
+| Carrefour Express | +3% | 2.264 |
+| Jumbo | +6% | 3.992 |
+| Disco | +8% | 3.850 |
+
+**Qué tan firme es el orden.** Cada cadena se compara en productos distintos. Repitiendo la cuenta solo con los 687 que venden diez de las cadenas grandes del GBA, los extremos no cambian: Changomás sigue siendo la más barata, y Jumbo y Disco las más caras. Las del medio, separadas por 1 o 2 puntos, sí cambian de lugar: ese orden no dice nada.
+
+**Precios de lista:** una cadena con muchas promociones es más barata de lo que parece acá (D-006).
+
+**Se revisó si alguna informa precios sin IVA,** porque Mariano Max figura 20% más barata en la región Pampeana y Carrefour Maxi, 10% en el GBA. No parece: sus precios contra las demás están repartidos y no juntos cerca de 0,83, que es lo que daría un IVA del 21%.
+
+**Validación.** Con la misma copia de fechas corridas del índice, se recalculó todo por fuera de dbt: 2.650 productos por región desde los precios diarios originales, y las 1.545 posiciones en Python. Coinciden todos.
+
 ## Lo que falta
 
-Variación del dólar (K07), precios entre cadenas, movimientos de precios y promociones. El detalle está en el [roadmap](roadmap.md).
+Variación del dólar (K07), movimientos de precios y promociones. El detalle está en el [roadmap](roadmap.md).
