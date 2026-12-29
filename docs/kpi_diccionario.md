@@ -7,7 +7,7 @@ Cada KPI tiene una única definición. El código (K01, K02…) es el que se usa
 ## Cómo leer este documento
 
 - **Granularidad:** el nivel más fino en el que el KPI tiene sentido.
-- **Valor de la muestra:** calculado con los archivos del 2 al 9 de diciembre de 2026. Sirve para saber qué orden de magnitud esperar, **no es un resultado del proyecto**. K08 y K09 salen de los [modelos](03_modelo.md#precios-entre-cadenas) y tienen más días. K10 a K12 salen del [notebook de la Fase 2](../notebooks/02_perfilado.ipynb), sin filtrar las variaciones absurdas y sin Unicoop, que manda un archivo congelado (D-011).
+- **Valor de la muestra:** calculado con los archivos del 2 al 9 de diciembre de 2026. Sirve para saber qué orden de magnitud esperar, **no es un resultado del proyecto**. K08 a K12 salen de los [modelos](03_modelo.md#precios-entre-cadenas) y tienen más días, sin Unicoop, que manda un archivo congelado (D-011).
 - **Cadena** es la bandera y **comercio** es la empresa (regla R2).
 
 ---
@@ -35,9 +35,9 @@ Cada KPI tiene una única definición. El código (K01, K02…) es el que se usa
 
 | Código | KPI | Fórmula | Granularidad | Valor de la muestra |
 |---|---|---|---|---|
-| **K10** | Frecuencia de cambio | Precios de lista distintos a los del día anterior / precios presentes los dos días, en la misma sucursal | Día × cadena × categoría | 1,65% por día; entre 0,34% y 4,09% según el día |
-| **K11** | % de cambios que son aumentos | Cambios hacia arriba / total de cambios | Día × cadena × categoría | 60% |
-| **K12** | Tamaño del cambio | Mediana de precio nuevo / precio anterior − 1, por separado para subas y bajas | Día × cadena × categoría | +5,6% las subas y −4,4% las bajas |
+| **K10** | Frecuencia de cambio | Precios de lista distintos a los del día anterior / precios presentes los dos días, en la misma sucursal. Solo productos de la canasta. Un cambio de más del doble o de menos de la mitad no cuenta (R9) | Día × cadena × categoría, y mes | 2,47% por día (del 3 al 22 de diciembre); entre 0,28% y 6,44% según el día |
+| **K11** | % de cambios que son aumentos | Cambios hacia arriba / total de cambios | Día × cadena × categoría, y mes | 69% |
+| **K12** | Tamaño del cambio | Mediana de precio nuevo / precio anterior − 1, por separado para subas y bajas | Día × cadena × categoría, y mes | +5,1% las subas y −3,0% las bajas |
 | **K13** | Liderazgo en aumentos | De los episodios en los que participa una cadena, % en los que aumentó primero | Trimestre × cadena × categoría | Necesita meses de historia |
 | **K14** | Días de demora | Mediana de días entre el primer aumento de un episodio y el de cada cadena que siguió | Trimestre × cadena × categoría | Necesita meses de historia |
 
