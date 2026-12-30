@@ -2,7 +2,7 @@
 # (sepa-AAAA-MM), uno por día. El portal guarda solo 7 días: si una ejecución
 # falla, la del día siguiente recupera lo que quedó pendiente (D-010).
 # Después publica en MotherDuck los días nuevos y el IPC (D-016), y ubica en el
-# mapa las sucursales nuevas (D-009).
+# mapa las sucursales nuevas (D-009). Al final, dbt recalcula los resultados.
 name: descarga diaria
 
 on:
@@ -104,3 +104,30 @@ jobs:
         run: |
           echo "IPC: ${{ steps.ipc.outcome }}. Ubicaciones: ${{ steps.ubicaciones.outcome }}. Se reintenta en la próxima ejecución."
           exit 1
+
+  modelos:
+    needs: publicar
+    if: ${{ !cancelled() }} # si un día no se publicó, se calcula con los que están
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias fijadas
+        run: pip install -r requirements.txt
+
+      # Lee de MotherDuck, calcula en esta máquina y escribe solo los marts (D-017).
+      - name: Calcular los resultados y controlarlos
+        working-directory: dbt
+        env:
+          MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
+        run: |
+          mkdir -p ../data
+          dbt build --profiles-dir . --target motherduck

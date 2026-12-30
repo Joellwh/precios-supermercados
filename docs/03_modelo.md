@@ -27,6 +27,8 @@ dbt build --profiles-dir . --target motherduck         # lo mismo, contra la nub
 dbt source freshness --profiles-dir . --target motherduck
 ```
 
+**Todos los días** lo corre GitHub Actions, con el destino `motherduck`: es el último trabajo de la [descarga diaria](../.github/workflows/descarga-diaria.yml), después de publicar los precios nuevos. Si un día no se pudo publicar, se calcula con los que hay. Si falla un control, la corrida queda en rojo, pero los resultados de las tablas que ya se escribieron quedan en la nube.
+
 Si los datos no están en la carpeta `data` del repo, la variable `DATOS` dice dónde.
 
 ## Capas
