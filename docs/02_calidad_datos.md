@@ -69,7 +69,7 @@ Los problemas que podían arruinar los resultados son tres:
 |---|---|---|---|---|
 | **Q18** | Cadenas que no informan promociones: California, Comodín, Mariano Max, Cencosud y Changomás. La Agrícola Regional pone un descuento bancario en `promo2` en todas sus filas. | 6 de 12 comercios sin `promo1` | 🟡 | El tablero muestra "no informa", no cero. `promo2` no se usa. |
 | **Q19** | `promo1` igual o mayor que el precio de lista. | 14 filas el 2/12, todas de Carrefour | ⚪ | La fórmula de K15 ya las descarta. |
-| **Q20** | El porcentaje en promoción salta: Día pasó de 8,1% a 19,8% de un día al otro, y volvió a 8,5% el 9/12. | — | ⚪ | K15 se muestra como serie diaria. Un solo día engaña. |
+| **Q20** | El porcentaje en promoción salta: Día pasó de 8,1% a 19,8% de un día al otro, y volvió a 8,5% el 9/12. El salto se repitió los tres jueves (3, 10 y 17), y los tres miércoles estuvo en 9%. | — | ⚪ | K15 se muestra como serie diaria. Un solo día engaña. |
 
 ---
 

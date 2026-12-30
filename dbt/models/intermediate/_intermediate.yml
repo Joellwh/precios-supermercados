@@ -71,8 +71,70 @@ models:
           name: int_comparaciones_diarias_una_fila_por_dia_bandera_y_categoria
           arguments:
             column_name: "hash(fecha, id_comercio, id_bandera, codigo_ipc)"
+  - name: int_precios_diarios
+    description: Cuántos precios de la canasta informó cada bandera cada día, por categoría.
+    data_tests:
+      - unique:
+          name: int_precios_diarios_una_fila_por_dia_bandera_y_categoria
+          arguments:
+            column_name: "hash(fecha, id_comercio, id_bandera, codigo_ipc)"
+  - name: int_promociones_diarias
+    description: Cuántos precios de la canasta estuvieron en promoción cada día, según el descuento.
 
 unit_tests:
+  - name: las_promociones_se_cuentan_los_dias_que_el_producto_estuvo
+    model: int_promociones_diarias
+    given:
+      - input: ref('int_vigencias_encadenadas')
+        format: sql
+        rows: |
+          select 1 as id_comercio, 1 as id_bandera, 7 as ean, date '2026-12-02' as desde, date '2026-12-05' as hasta,
+            -- El 3 faltó el producto.
+            [date '2026-12-03'] as sin_dato, 200.0 as precio_lista, 150.0 as precio_promo
+          union all select 1, 1, 7, date '2026-12-05', date '2026-12-05', []::date[], 100, 75
+          union all select 1, 1, 7, date '2026-12-05', date '2026-12-05', []::date[], 100, null
+      - input: ref('int_canasta')
+        rows:
+          - {mes: 2026-12-01, ean: 7}
+      - input: ref('dim_productos')
+        rows:
+          - {ean: 7, codigo_ipc: "01.1.1"}
+      - input: ref('stg_archivos')
+        rows:
+          - {id_comercio: 1, fecha: 2026-12-02, informo: true}
+          - {id_comercio: 1, fecha: 2026-12-03, informo: true}
+          - {id_comercio: 1, fecha: 2026-12-04, informo: false}
+          - {id_comercio: 1, fecha: 2026-12-05, informo: true}
+    expect:
+      rows:
+        - {fecha: 2026-12-02, descuento: 0.25, precios: 1}
+        - {fecha: 2026-12-05, descuento: 0.25, precios: 2}
+  - name: los_precios_del_dia_no_cuentan_los_que_faltaron
+    model: int_precios_diarios
+    given:
+      - input: ref('int_vigencias_encadenadas')
+        format: sql
+        rows: |
+          select 1 as id_comercio, 1 as id_bandera, 7 as ean, date '2026-12-30' as desde, date '2027-01-01' as hasta,
+            [date '2026-12-31'] as sin_dato
+          union all select 1, 1, 7, date '2026-12-31', date '2027-01-01', []::date[]
+      - input: ref('int_canasta')
+        rows:
+          - {mes: 2026-12-01, ean: 7}
+          - {mes: 2027-01-01, ean: 7}
+      - input: ref('dim_productos')
+        rows:
+          - {ean: 7, codigo_ipc: "01.1.1"}
+      - input: ref('stg_archivos')
+        rows:
+          - {id_comercio: 1, fecha: 2026-12-30, informo: true}
+          - {id_comercio: 1, fecha: 2026-12-31, informo: true}
+          - {id_comercio: 1, fecha: 2027-01-01, informo: true}
+    expect:
+      rows:
+        - {fecha: 2026-12-30, precios: 1}
+        - {fecha: 2026-12-31, precios: 1}
+        - {fecha: 2027-01-01, precios: 2}
   - name: el_precio_anterior_es_el_del_dia_anterior_y_no_el_de_antes_de_faltar
     model: int_vigencias_encadenadas
     given:

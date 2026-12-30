@@ -7,7 +7,7 @@ Cada KPI tiene una única definición. El código (K01, K02…) es el que se usa
 ## Cómo leer este documento
 
 - **Granularidad:** el nivel más fino en el que el KPI tiene sentido.
-- **Valor de la muestra:** calculado con los archivos del 2 al 9 de diciembre de 2026. Sirve para saber qué orden de magnitud esperar, **no es un resultado del proyecto**. K08 a K12 salen de los [modelos](03_modelo.md#precios-entre-cadenas) y tienen más días, sin Unicoop, que manda un archivo congelado (D-011).
+- **Valor de la muestra:** calculado con los archivos del 2 al 9 de diciembre de 2026. Sirve para saber qué orden de magnitud esperar, **no es un resultado del proyecto**. K08 a K12, K15 y K16 salen de los [modelos](03_modelo.md#precios-entre-cadenas) y tienen más días, sin Unicoop, que manda un archivo congelado (D-011).
 - **Cadena** es la bandera y **comercio** es la empresa (regla R2).
 
 ---
@@ -49,11 +49,11 @@ Que una cadena aumente primero no prueba que las demás la copien: puede ser que
 
 | Código | KPI | Fórmula | Granularidad | Valor de la muestra |
 |---|---|---|---|---|
-| **K15** | % de productos en promoción | Filas con un precio en `promo1` menor que el de lista / total de filas | Día × cadena × categoría | 4,2% (2 de diciembre) |
-| **K16** | Descuento mediano | Mediana de 1 − `promo1` / precio de lista, entre las filas en promoción | Día × cadena × categoría | 20% (2 de diciembre) |
+| **K15** | % de productos en promoción | Filas con un precio en `promo1` menor que el de lista / total de filas. Solo productos de la canasta y cadenas que informan promociones | Día × cadena × categoría | De 1,2% (Toledo) a 18,0% (Día), del 2 al 22 de diciembre, sin contar a Coto y Carrefour Maxi, que casi no informan |
+| **K16** | Descuento mediano | Mediana de 1 − `promo1` / precio de lista, entre las filas en promoción | Día × cadena × categoría | 25% en Día y en La Anónima, 20% en Hipermercado Carrefour (el día del medio, del 2 al 22 de diciembre) |
 
 - **No se mezcla con `promo2`.** Día pone ahí combinaciones como 4x3 o "2do al 70%", y La Agrícola Regional, textos de descuentos bancarios en el 100% de sus productos.
-- **Cero no es "sin promociones".** Changomás y Cencosud no informaron ninguna el 2 de diciembre. El tablero las muestra como "no informa".
+- **Cero no es "sin promociones".** Una cadena que no informó ninguna en todo el mes queda como "no informa", con el porcentaje vacío. En diciembre son 11 de las 20, entre ellas las de Changomás y Cencosud.
 
 ## Cobertura
 
