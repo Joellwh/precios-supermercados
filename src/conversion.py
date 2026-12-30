@@ -186,11 +186,12 @@ def _cargar_comercio(
             shutil.copyfileobj(origen, destino, 1024 * 1024)
 
     sucursales, unidas = leer_filas(textos["sucursales"], COLUMNAS_SUCURSALES)
-    con.executemany(
-        """INSERT INTO sucursales VALUES (?, ?, ?, ?, ?, TRY_CAST(? AS DOUBLE),
-           TRY_CAST(? AS DOUBLE), ?, nullif(?, ''))""",
-        [[*s[0:5], s[7], s[8], s[12], s[13]] for s in sucursales],
-    )
+    if sucursales:  # Cencosud mandó la lista vacía el 25/12/2026
+        con.executemany(
+            """INSERT INTO sucursales VALUES (?, ?, ?, ?, ?, TRY_CAST(? AS DOUBLE),
+               TRY_CAST(? AS DOUBLE), ?, nullif(?, ''))""",
+            [[*s[0:5], s[7], s[8], s[12], s[13]] for s in sucursales],
+        )
     actualizado = fecha_del_pie(textos["comercio"])
     comercios, _ = leer_filas(textos["comercio"], COLUMNAS_COMERCIO)
     con.executemany(
