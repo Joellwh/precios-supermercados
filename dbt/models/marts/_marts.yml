@@ -127,8 +127,51 @@ models:
           name: fct_movimientos_mensuales_una_fila_por_mes_cadena_y_categoria
           arguments:
             column_name: "mes || cadena || codigo_ipc"
+  - name: fct_promociones
+    description: >
+      Parte de los precios en promoción (K15) y descuento mediano (K16), por día, cadena y
+      categoría. `Total` es toda la canasta.
+    data_tests:
+      - unique:
+          name: fct_promociones_una_fila_por_dia_cadena_y_categoria
+          arguments:
+            column_name: "fecha || cadena || codigo_ipc"
+    columns:
+      - name: informa_promociones
+        description: Falso si la cadena no informó ninguna en todo el mes. No quiere decir que no tenga.
+      - name: parte_en_promocion
+        description: Vacío si la cadena no informa promociones.
 
 unit_tests:
+  - name: quien_no_informa_promociones_queda_vacio_y_no_en_cero
+    model: fct_promociones
+    given:
+      - input: ref('int_precios_diarios')
+        rows:
+          - {id_comercio: 1, id_bandera: 1, codigo_ipc: "01.1.1", fecha: 2026-12-02, precios: 10}
+          - {id_comercio: 1, id_bandera: 1, codigo_ipc: null, fecha: 2026-12-02, precios: 10}
+          - {id_comercio: 1, id_bandera: 1, codigo_ipc: "01.1.1", fecha: 2026-12-03, precios: 10}
+          - {id_comercio: 2, id_bandera: 1, codigo_ipc: "01.1.1", fecha: 2026-12-02, precios: 5}
+      - input: ref('int_promociones_diarias')
+        rows:
+          - {id_comercio: 1, id_bandera: 1, codigo_ipc: "01.1.1", fecha: 2026-12-02, descuento: 0.1, precios: 1}
+          - {id_comercio: 1, id_bandera: 1, codigo_ipc: "01.1.1", fecha: 2026-12-02, descuento: 0.2, precios: 1}
+          - {id_comercio: 1, id_bandera: 1, codigo_ipc: null, fecha: 2026-12-02, descuento: 0.5, precios: 3}
+      - input: ref('dim_cadenas')
+        rows:
+          - {id_comercio: 1, id_bandera: 1, cadena: A}
+          - {id_comercio: 2, id_bandera: 1, cadena: B}
+      - input: ref('categorias')
+        rows:
+          - {codigo: "01.1.1", categoria: Pan y cereales}
+    expect:
+      rows:
+        - {fecha: 2026-12-02, cadena: A, codigo_ipc: "01.1.1", informa_promociones: true, en_promocion: 2, parte_en_promocion: 0.2, descuento_mediano: 0.15}
+        - {fecha: 2026-12-02, cadena: A, codigo_ipc: Total, informa_promociones: true, en_promocion: 5, parte_en_promocion: 0.25, descuento_mediano: 0.5}
+        - {fecha: 2026-12-03, cadena: A, codigo_ipc: "01.1.1", informa_promociones: true, en_promocion: 0, parte_en_promocion: 0, descuento_mediano: null}
+        - {fecha: 2026-12-03, cadena: A, codigo_ipc: Total, informa_promociones: true, en_promocion: 0, parte_en_promocion: 0, descuento_mediano: null}
+        - {fecha: 2026-12-02, cadena: B, codigo_ipc: "01.1.1", informa_promociones: false, en_promocion: null, parte_en_promocion: null, descuento_mediano: null}
+        - {fecha: 2026-12-02, cadena: B, codigo_ipc: Total, informa_promociones: false, en_promocion: null, parte_en_promocion: null, descuento_mediano: null}
   - name: los_movimientos_separan_subas_de_bajas
     model: fct_movimientos_mensuales
     given:

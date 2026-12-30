@@ -16,6 +16,7 @@ select
     a.hasta,
     a.sin_dato,
     a.precio_lista,
+    a.precio_promo,
     -- Más del doble o menos de la mitad de un día para el otro es un error (R9).
     case
         when

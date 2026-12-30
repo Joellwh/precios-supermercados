@@ -55,6 +55,8 @@ Si los datos no están en la carpeta `data` del repo, la variable `DATOS` dice d
 | `int_dias_comparables` | Comercio y día | Días en que el comercio informó ese día y el anterior |
 | `int_cambios_precio` | Día, sucursal y EAN | Un renglón por cada cambio del precio de lista |
 | `int_comparaciones_diarias` | Día, bandera y categoría | Cuántos precios se pudieron comparar con los del día anterior |
+| `int_precios_diarios` | Día, bandera y categoría | Cuántos precios informó. Usa la misma cuenta que `int_comparaciones_diarias` (macro `contar_por_dia`) |
+| `int_promociones_diarias` | Día, bandera, categoría y descuento | Cuántos precios estuvieron en promoción |
 | `dim_cadenas` | Bandera | Nombres legibles, de [cadenas.csv](../dbt/seeds/cadenas.csv). Tres banderas de Changomás se llaman igual y son una sola cadena |
 | `dim_sucursales` | Sucursal que informó algún precio | Región del IPC, según las coordenadas (D-009). Las provincias salen de [regiones.csv](../dbt/seeds/regiones.csv) y los 24 partidos del GBA, de [partidos_gba.csv](../dbt/seeds/partidos_gba.csv) |
 | `dim_productos` | EAN que estuvo en la canasta algún mes | Categoría del IPC más votada (D-007). `acuerdo` es la parte de los votos que sacó, y `comparacion` dice si entra en el IPC comparable, según [categorias.csv](../dbt/seeds/categorias.csv) |
@@ -65,6 +67,7 @@ Si los datos no están en la carpeta `data` del repo, la variable `DATOS` dice d
 | `fct_posicion_precio` | Mes, región, cadena y categoría | K09 |
 | `fct_movimientos_diarios` | Día, cadena y categoría | K10 a K12 |
 | `fct_movimientos_mensuales` | Mes, cadena y categoría | K10 a K12 con todos los cambios del mes: una mediana mensual no sale de las diarias |
+| `fct_promociones` | Día, cadena y categoría | K15 y K16. Distingue "sin promociones" de "no informa" |
 | `fct_cobertura_diaria` | Comercio y día | K17. Dice si informó y, si no, por qué. Unicoop figura, siempre con el archivo congelado: no se cuenta entre los 12 esperados |
 
 ## Tests
@@ -212,6 +215,28 @@ Están las cadenas con más de 2 millones de comparaciones, sin HiperChangomás,
 
 **Validación.** Se contaron los cambios comparando los archivos originales de a dos días seguidos, sin usar vigencias: del 3 al 21 de diciembre coinciden todas las filas del mart diario.
 
+## Promociones
+
+Del 2 al 22 de diciembre, en los productos de la canasta. Es la parte de los precios con un valor en `promo1` menor que el de lista.
+
+| Cadena | En promoción | Según el día | Descuento típico |
+|---|---|---|---|
+| Día | 18,0% | 9% a 22% | 25% |
+| Cooperativa Obrera | 14,4% | 9% a 18% | 26% |
+| La Anónima | 6,4% | 3% a 7% | 25% |
+| Carrefour Express | 2,9% | 2% a 4% | 15% |
+| Carrefour Market | 2,0% | siempre cerca de 2% | 20% |
+| Hipermercado Carrefour | 1,9% | siempre cerca de 2% | 20% |
+| Toledo | 1,2% | 0% a 3% | 35% |
+
+Coto y Carrefour Maxi informan tan pocas (menos del 0,1%) que no se pueden usar.
+
+- **Once cadenas no informan ninguna:** Jumbo, Disco, Vea, las tres de Changomás, California, Comodín, Maxi Comodín, Mariano Max y La Agrícola Regional. No quiere decir que no tengan: quedan como "no informa".
+- **Esto no dice qué cadena tiene más promociones,** sino cuál las informa más. Algunas cargan la oferta en el precio de lista (ver [Movimientos de precios](#movimientos-de-precios)) y las de pagar con un banco o llevar varias unidades no se cuentan.
+- **En Día las promociones van por semana:** los tres jueves saltaron a cerca del 20% de los precios, y los miércoles estuvieron en 9%. Por eso K15 se mira como serie y no en un solo día.
+
+**Validación.** Se contaron de nuevo desde los archivos originales, del 2 al 21 de diciembre: coinciden las 6.626 filas del mart.
+
 ## Lo que falta
 
-Variación del dólar (K07), quién aumenta primero (K13 y K14, que necesitan meses de historia) y promociones. El detalle está en el [roadmap](roadmap.md).
+Variación del dólar (K07) y quién aumenta primero (K13 y K14, que necesitan meses de historia). El detalle está en el [roadmap](roadmap.md).

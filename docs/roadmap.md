@@ -141,7 +141,8 @@ La ingesta diaria (Fase 3) tiene que arrancar cuanto antes: cada día que pasa s
 - [ ] Dimensión de fecha; hecho de precios diarios o de intervalos de vigencia.
 - [x] Precios entre cadenas: dispersión y posición (K08 y K09).
 - [x] Movimientos de precios: frecuencia, sentido y tamaño de los cambios (K10 a K12).
-- [ ] Marts: secuencia de aumentos entre cadenas; promociones.
+- [x] Promociones: parte de los precios y descuento mediano (K15 y K16).
+- [ ] Marts: secuencia de aumentos entre cadenas.
 - [ ] `dbt docs` publicado con el linaje.
 
 📦 `docs/03_modelo.md` y el proyecto dbt
