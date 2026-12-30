@@ -61,3 +61,17 @@ def test_convertir_dia_falla_si_cambian_las_columnas(tmp_path, monkeypatch, crea
     with pytest.raises(ValueError, match="cambiaron las columnas"):
         convertir_dia(tmp_path / "sepa_2026-12-02.zip", tmp_path / "salida")
     assert not list((tmp_path / "salida").iterdir())
+
+
+def test_convertir_dia_acepta_un_comercio_sin_sucursales(tmp_path, crear_zip):
+    fila = "5|1|9|77|1|Yerba|1|KG|Sol|100|100|1|KG||||"
+    ruta = crear_zip(tmp_path / "sepa_2026-12-25.zip", [fila], con_sucursales=False)
+
+    convertir_dia(ruta, tmp_path / "salida")
+
+    salida = (tmp_path / "salida").as_posix()
+    cuentas = [
+        duckdb.sql(f"SELECT count(*) FROM '{salida}/{tabla}_*.parquet'").fetchall()[0][0]
+        for tabla in ("productos", "sucursales", "archivos")
+    ]
+    assert cuentas == [1, 0, 1]
