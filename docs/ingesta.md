@@ -9,10 +9,11 @@ Cómo llegan los precios, el IPC y el dólar desde sus fuentes hasta una tabla q
 ```
 portal de SEPA ──(1)──> release del repo ──(2)──> Parquet ──(3)──> vistas en DuckDB
                  todos los días            zip a      un archivo     esquema crudo
-                 a las 18:30               zip        por día
+                 a las 6:30                zip        por día
+                 y a las 18:30
 ```
 
-1. **Descarga.** El workflow [descarga diaria](../.github/workflows/descarga-diaria.yml) guarda cada zip original en una release por mes ([D-010](decisiones.md#d-010--copia-cruda-en-las-releases-del-repo)).
+1. **Descarga.** El workflow [descarga diaria](../.github/workflows/descarga-diaria.yml) guarda cada zip original en una release por mes ([D-010](decisiones.md#d-010--copia-cruda-en-las-releases-del-repo)). Corre dos veces por día por si el portal está caído en una de las dos; si no hay nada nuevo, no baja nada. GitHub suele arrancarla varias horas después del horario pedido.
 2. **Conversión.** Cada zip se convierte en tres Parquet. Toda línea que no se puede leer se cuenta.
 3. **Control y registro.** El día entra solo si pasa los controles, y cada intento queda anotado.
 
@@ -104,7 +105,7 @@ python -m src.ubicaciones
 Pregunta a la [API Georef](https://apis.datos.gob.ar/georef/api/) del Estado en qué provincia y partido cae cada sucursal, y lo guarda en `crudo.ubicaciones` de la nube. La región del IPC se asigna después, en dbt ([D-009](decisiones.md)).
 
 - **Consulta solo lo nuevo:** una fila por par de coordenadas. La primera vez fueron 3.030; si no hay sucursales nuevas, no consulta nada.
-- **Corre todos los días** después de la publicación. Si Georef no responde, los precios se publican igual y se reintenta al día siguiente. Mientras tanto, la sucursal nueva queda "Sin ubicar".
+- **Corre todos los días** después de la publicación. Si Georef no responde, los precios se publican igual y se reintenta en la ejecución siguiente. Mientras tanto, la sucursal nueva queda "Sin ubicar".
 
 ## La publicación en MotherDuck
 

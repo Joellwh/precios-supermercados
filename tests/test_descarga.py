@@ -1,9 +1,11 @@
 import io
+import json
 import zipfile
 from datetime import date
 
 import pytest
 
+from src import descarga
 from src.descarga import bajar_y_controlar, controlar_zip, leer_guardadas
 
 FECHA = date(2026, 12, 14)
@@ -83,3 +85,44 @@ def test_no_guarda_nada_si_fallan_todos_los_intentos(tmp_path):
     with pytest.raises(OSError, match="2026-12-14"):
         bajar_y_controlar("https://x", FECHA, tmp_path, abrir=abrir, intentos=2, pausa=0)
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.fixture
+def portal_sin_bajadas(tmp_path, monkeypatch):
+    """Ejecuta `main` con un portal que ofrece un zip ya guardado y responde lo que se le pase."""
+    dataset = {"result": {"resources": [{"name": "Lunes", "url": "u", "size": 1, "format": "ZIP"}]}}
+    (tmp_path / "sepa_2026-12-14.zip").touch()
+    monkeypatch.setattr(descarga.time, "sleep", lambda segundos: None)
+
+    def ejecutar(*respuestas):
+        pendientes = list(respuestas)
+
+        def leer(url, cantidad=None):
+            siguiente = pendientes.pop(0)
+            if isinstance(siguiente, Exception):
+                raise siguiente
+            return siguiente
+
+        monkeypatch.setattr(descarga, "leer", leer)
+        return descarga.main([str(tmp_path)]), len(pendientes)
+
+    return ejecutar, json.dumps(dataset).encode()
+
+
+def test_reintenta_las_consultas_previas(portal_sin_bajadas):
+    ejecutar, dataset = portal_sin_bajadas
+    codigo, sin_usar = ejecutar(
+        OSError("sin respuesta"),
+        b"<html>mantenimiento</html>",
+        dataset,
+        OSError("sin respuesta"),
+        zip_de_sepa(),
+    )
+    assert (codigo, sin_usar) == (0, 0)
+
+
+def test_avisa_si_el_portal_no_responde_nunca(portal_sin_bajadas, capsys):
+    ejecutar, _ = portal_sin_bajadas
+    codigo, sin_usar = ejecutar(*[OSError("sin respuesta")] * descarga.INTENTOS)
+    assert (codigo, sin_usar) == (1, 0)
+    assert "ERROR: no se pudo consultar el portal" in capsys.readouterr().out

@@ -1,6 +1,6 @@
 # Baja los zips de SEPA que falten y los guarda en una release por mes
 # (sepa-AAAA-MM), uno por día. El portal guarda solo 7 días: si una ejecución
-# falla, la del día siguiente recupera lo que quedó pendiente (D-010).
+# falla, la siguiente recupera lo que quedó pendiente (D-010).
 # Después publica en MotherDuck los días nuevos y el IPC (D-016), y ubica en el
 # mapa las sucursales nuevas (D-009). Al final, dbt recalcula los resultados.
 name: descarga diaria
@@ -8,6 +8,7 @@ name: descarga diaria
 on:
   schedule:
     - cron: "30 21 * * *" # 18:30 en Argentina; el portal publica a la tarde
+    - cron: "30 9 * * *" # 6:30 en Argentina, por si el portal no respondió a la noche
   workflow_dispatch:
 
 permissions:
